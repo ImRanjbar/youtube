@@ -1,0 +1,127 @@
+house_id,sale_date,borough,property_type,bedrooms,area,year_built,price
+165,2023-03-21,Kensington,Flat,3,764 sqft,1896,"£1,114,000"
+119,"April 28, 2023",Hackney,Flat,2,614 sqft,1972,N/A
+106,14/07/2023,Croydon,detached,6,1582 sqft,1980,898000
+117,22/07/2023,Kensington,Flat,three,47 sqm,1898,612000
+142,2023-10-11,Camden,Detached,6,2476 sqft,1972,2760000
+113,2024-01-05,Croydon,Terraced,5,123 sqm,1898,595000
+190,"April 21, 2024",Kensingtn,Detatched,6,162,1981,"£3,365,000"
+120,2024-11-30,Croydon,Flat,2,570 sqft,1961,251000
+135,2024-03-30, Croydon ,Flat,2,678 sqft,1964,278000
+126,"November 22, 2023",Kensington,Detached,6,219 sqm,1991,4183000
+130,2024-01-23,Hackney,Flat,3,807 sqft,1981,627000
+136,04/09/2024,Croydon,Flat,2,79 sqm,1956,-5000
+171,2023-01-26,Hackney,Flat,3,73,,603000
+191,05/08/2023,Kensington,Flat,1,398 sqft,1922,529000
+103,2023-06-23,KENSINGTON,Terraced,3,83 sqm,1957,"£1,357,000"
+121,31/05/2023,Croydon,Flat,2,409 sqft,unknown,183000
+125,"August 01, 2024",KENSINGTON,Terraced,5,5000 sqm,1901,2105000
+206,2023-11-21,Kensington,Terraced,3,840 sqft,1984,"£1,214,000"
+127,2023-02-23,CAMDEN,Terraced,4,117,1995,"£1,253,000"
+184,2023-06-09,Croydon,Detached,5,151 sqm,1895,1067000
+108,2023-08-31,Croydon,Flat,,37,1948,160k
+162,21/10/2024,Camden,FLAT,4,,1926,848000
+194,,Hackney,FLAT,2,721 sqft,,N/A
+111,2023-12-16,Kensington,Flat,1,51 sqm,,787000
+202,2024-10-01,Hackney,Detached,6,255 sqm,1906,3002000
+114,"May 23, 2024",Kensington,Flat,2,36 sqm,2014,"£623,000"
+175,2024-02-23,Hackney,Detached,five,142 sqm,1942,1508000
+183,01/06/2024,Kensington,Detached,6,1765 sqft,1952,3700000
+148,2024-02-20,Kensington,Detatched,6,2616 sqft,1925,5166000
+181,2023-05-06,Hackney,Detached,6,2476 sqft,1911,2756k
+196,12/05/2024, Croydon ,Flat,2,66 sqm,2015,"£298,000"
+179,12/10/2024,camden,Detached,6,190 sqm,1939,2589000
+185,01/06/2024,Kensington,Flat,2,36,1905,464000
+172,01/05/2024,Croydon,Flat,2,42 sqm,1920,182000
+197,2023-05-07,croydon,Flat,2,431 sqft,2018,213k
+178,"August 16, 2023",Camden,Terraced,4 beds,1130 sqft,2010,"£1,099,000"
+107,2024-01-30,Croydon,Flatt,2,452 sqft,2008,219000
+166,2023-06-23,Camdn,Detatched,6,166,1966,2200000
+180,"February 21, 2024",camden,Detached,6,1841 sqft,1911,2670000
+169,17/01/2024,Kensington,Detached,6,,1919,"£3,508,000"
+217,"January 02, 2023",kensington,Detached,-2,223 sqm,1891,"£4,441,000"
+115,"September 15, 2023",Camdn,Flat,2,549 sqft,,N/A
+177,2024-08-28,Camden,Terraced,5,128,2000,1332000
+186,2023-09-26,Hackney,Flat,3,72 sqm,1946,567000
+132,2024-03-21,Kensington,Flat,3 beds,,1928,"£1,154,000"
+189,2023-02-25,Hackney,Detached,6,,1897,2073k
+215,2024-08-02,Hackney,Detached,,257 sqm,1964,2809000
+112,2024-06-01,Kensington,Detached,6,191,unknown,4206000
+105,2024-02-19,,FLAT,1,570 sqft,1963,511000
+161,2023-08-17,Camden,terraced,3,127 sqm,1972,1318000
+182,2023-01-15,Hackney,Flat,2,67,unknown,578k
+140,2024-01-11,Camden,Detached,4,136,1910,2102000
+155,06/03/2023,Croydon,Flat,3,58 sqm,1922,267000
+138,"December 16, 2023",Kensington,Terraced,3,990 sqft,1907,1458000
+192,21/08/2023,croydon,Terraced,4,1249 sqft,1915,"£641,000"
+164,2023-02-19,Hackney,Flat,2,61 sqm,1981,"£466,000"
+144,01/06/2024,Kensington,Flat,2,46 sqm,1991,667000
+128,2023-12-15,Croydon,Flat,2,42 sqm,1929,211000
+208,2024-02-29,Camdn,Terraced,3,76 sqm,1953,850k
+116,06/06/2024,Croydon,Flat,3,57 sqm,2021,267000
+193,2024-08-08,Kensington,Flat,2,667 sqft,1949,857000
+199,"June 19, 2024",Kensington,Flat,3,850 sqft,1971,1098000
+176,16/03/2024,Croydon,detached,0,150 sqm,,932000
+152,2023-10-01,Hackney,Flat,2,41 sqm,1953,"£360,000"
+154,2023-01-30,Camden,Terraced,3,980 sqft,1965,500
+201,2023-03-19,Kensington,Flat,,79 sqm,2099,"£1,136,000"
+196,12/05/2024, Croydon ,Flat,2,66 sqm,2015,"£298,000"
+219,2024-06-19,Camden,Terraced,,786 sqft,1924,919000
+107,2024-01-30,Croydon,Flatt,2,452 sqft,2008,219000
+163,"August 23, 2024",Croydon,Flat,,388 sqft,2011,"£180,000"
+168,2023-09-30,Hackney,Flat,2,581 sqft,1985,99000000
+123,2023-04-07,Hackney,Terraced,4,106 sqm,1905,904000
+124,2024-09-30,Camden,Flat,2,549 sqft,1904,430000
+149,2023-08-12,KENSINGTON,Flat,3,50,1939,679000
+160,05/02/2023,Kensington,Flat,2,549 sqft,1969,"£778,000"
+198,2023-12-03,Hackney,Flat,1,431 sqft,1986,297000
+118,2024-10-11,,Terraced,4,1184 sqft,1964,"£946,000"
+207,29/03/2024,,Flat,1,39 sqm,1964,361000
+214,2023-05-17,Hackny,Terraced,5,124 sqm,1926,1119k
+203,2023-01-19,Hackney,Flat,3,77 sqm,1962,587000
+129,2024-10-12,Hackney,Terraced,3,81 sqm,1969,788000
+187,2024-02-07,Camden,Flat,1,3 sqm,1902,486000
+134,02/07/2024,Croydon,Terraced,4,1216 sqft,1905,
+146,"April 18, 2023",Croydon,Flat,25,72,1891,365000
+143,2024-06-13,Camden,Flat,2,463 sqft,2018,429000
+141,"July 29, 2023",Croydon,Flatt,2,764 sqft,1945,337000
+133,2024-04-29,Hackney,Flat,2,67 sqm,1989,553000
+220,2024-05-12,Hackny,Terraced,two,947 sqft,1933,672000
+216,09/09/2023,Hackney,Flat,3,65 sqm,1905,515000
+213,2024-07-13,croydon,Terrased,3,70 sqm,1937,348000
+150,2023-04-27,Hackney,Terraced,4,,2016,719000
+109,2023-01-03,camden,Terraced,,87 sqm,2009,953000
+131,08/06/2024,Croydon,FLAT,3,84 sqm,1958,380000
+202,2024-10-01,Hackney,Detached,6,255 sqm,1906,3002000
+167,25/08/2023,Kensington,Flat,4,904 sqft,1997,1148000
+157,2024-07-18,Camden,Flatt,2,74 sqm,2004,
+209,30/10/2024, Croydon ,Flat,1,45,1905,220000
+174,2023-09-18,Hackney,Detached,6,240 sqm,1940,"£2,666,000"
+200,2024-10-10,Camden,Detached,6,151 sqm,1979,2222000
+122,"June 12, 2023",Kensington,Flat,3,39 sqm,1938,555000
+211,2023-11-12,Camden,Flat,two,517 sqft,1912,504000
+101,2023-10-09,KENSINGTON,Flat,2,65 sqm,1906,952000
+104,2024-11-17,Hackney,Terraced,5,118,2019,878000
+153,2024-08-19,KENSINGTON,detached,,2680 sqft,1958,"£4,764,000"
+139,"July 18, 2024",Croydon,Detached,5,152 sqm,1957,N/A
+145,2023-08-30,Croydon,Flat,,58 sqm,1893,274000
+218,29/06/2024,Camden,Flat,2,65 sqm,1066,675000
+137,01/08/2024,Croydon,Terraced,4,95 sqm,,"£426,000"
+204,2024-02-22,Hackney,Flat,one,36,1911,253000
+158,2023-09-20,Hackney,Flat,1,38 sqm,1934,"£289,000"
+212,,Croydon,Terrased,3,78 sqm,2016,"£447,000"
+212,,Croydon,Terrased,3,78 sqm,2016,"£447,000"
+195,30/04/2023,Kensington,Detached,5,,1957,3113000
+210,2024-03-29,Kensington,Flat,1,46 sqm,,"£829,000"
+204,2024-02-22,Hackney,Flat,one,36,1911,253000
+159,2024-05-14,Hackney,Detatched,six,178 sqm,1964,1788k
+110,24/01/2023,Croydon,Flat,3,70 sqm,1955,363000
+151,12/02/2023,Camden,Detached,25,2088 sqft,,2675000
+173,"May 14, 2024",Kensington,Flatt,1,52 sqm,1980,808000
+188,2023-01-09,Hackney,Flat,2,51 sqm,unknown,406000
+205,"March 25, 2024",Kensington,Terraced,3,113,2014,"£1,616,000"
+102,"March 11, 2024",Croydon,Flat,2,441 sqft,2019,223k
+170,08/07/2024,Croydon,Flat,2,54 sqm,1948,248k
+156,2024-02-19,Camden,Terraced,3,76 sqm,2019,
+147,"June 29, 2024",Croydon,Terraced,4,1270 sqft,1901,631000
+106,14/07/2023,Croydon,detached,6,1582 sqft,1980,898000

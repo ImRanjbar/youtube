@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linear Regression — Vector Space &amp; 3D Loss Surface J(w₀, w₁)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- KaTeX for crisp LaTeX math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FCF9EA',
+            navy: '#14213D',
+            amber: '#FCA311',
+            crimson: '#E63946',
+            slateBorder: '#E5E5E5',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FCF9EA;
+      color: #14213D;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide-bg {
+      background-color: #FCF9EA;
+      background-image: radial-gradient(rgba(20, 33, 61, 0.055) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #E5E5E5;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #14213D;
+      border: 2.5px solid #FCF9EA;
+      box-shadow: 0 2px 6px rgba(20, 33, 61, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      background: #FCA311;
+    }
+
+    /* Clean Slide Mode */
+    body.clean-mode .ui-control {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.clean-mode:hover .ui-control-restore {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="slide-bg min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 lg:p-8 selection:bg-amber/30 selection:text-navy">
+
+  <!-- Top Floating Toolbar -->
+  <div class="ui-control w-full max-w-7xl flex flex-wrap items-center justify-between gap-3 mb-4 transition-opacity duration-300">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold bg-navy text-cream tracking-wide">
+        GEOMETRIC INTUITION
+      </span>
+      <span class="text-xs sm:text-sm text-navy/75 font-medium hidden sm:inline">
+        Parameter Vector Space $(w_0, w_1)$ &amp; Convex Loss Surface $J(w_0, w_1)$
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        onclick="enterCleanMode()"
+        class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-navy text-cream hover:bg-navy/90 shadow-sm transition-all cursor-pointer flex items-center gap-2"
+        title="Hide controls for clean screenshots or video recording"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        Clean Slide Mode
+      </button>
+    </div>
+  </div>
+
+  <!-- Restore Button for Clean Slide Mode -->
+  <button
+    onclick="exitCleanMode()"
+    class="ui-control-restore opacity-0 pointer-events-none fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-full text-xs font-semibold bg-navy/90 text-cream backdrop-blur-md shadow-lg border border-white/15 transition-opacity duration-300 cursor-pointer"
+  >
+    Exit Clean Mode (Esc)
+  </button>
+
+  <!-- Main Workspace Card -->
+  <main class="w-full max-w-7xl bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(20,33,61,0.12)] border border-slateBorder overflow-hidden">
+
+    <!-- Header -->
+    <header class="px-5 sm:px-8 pt-6 pb-5 border-b border-slateBorder bg-gradient-to-r from-cream/80 via-white to-cream/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-widest text-amber mb-1.5">
+          <span>Vector Space Representation</span>
+          <span class="text-navy/30">/</span>
+          <span class="text-navy/60">Ordinary Least Squares</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-navy">
+          Minimizing $J(w_0, w_1)$ via $\nabla_w J = \mathbf{0}$
+        </h1>
+      </div>
+
+      <!-- Compact Formula Pill -->
+      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm bg-cream px-4 py-2.5 rounded-2xl border border-slateBorder">
+        <span class="font-mono text-navy/65">Closed-Form Optimum:</span>
+        <span class="font-bold text-navy">$w^* = (X^T X)^{-1} X^T y = \begin{bmatrix} 1.50 \\ 1.20 \end{bmatrix}$</span>
+      </div>
+    </header>
+
+    <!-- Synchronized Split Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slateBorder">
+
+      <!-- LEFT / MAIN PANEL: 3D Convex Bowl Surface -->
+      <section class="lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between bg-white">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-navy flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber"></span>
+              3D Convex Loss Surface $J(w_0, w_1)$
+            </h2>
+            <p class="text-xs text-navy/60">Drag canvas to orbit 3D bowl • Tangent plane flattens at $w^*$</p>
+          </div>
+
+          <!-- Camera Angle Presets -->
+          <div class="ui-control flex items-center gap-1.5 bg-cream p-1 rounded-xl border border-slateBorder">
+            <button onclick="setCameraPreset('perspective')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-navy shadow-xs hover:bg-amber/20 transition cursor-pointer">
+              3D Perspective
+            </button>
+            <button onclick="setCameraPreset('top')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-navy/75 hover:bg-white hover:text-navy transition cursor-pointer">
+              Top Contour
+            </button>
+            <button onclick="setCameraPreset('side')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-navy/75 hover:bg-white hover:text-navy transition cursor-pointer">
+              Side Profile
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Canvas Container -->
+        <div id="canvas3dWrapper" class="relative w-full h-[360px] sm:h-[430px] rounded-2xl bg-cream/45 border border-slateBorder overflow-hidden cursor-grab active:cursor-grabbing">
+          <canvas id="canvas3d" class="w-full h-full block"></canvas>
+
+          <!-- Floating Legend Overlay inside 3D view -->
+          <div class="absolute bottom-3 left-3 bg-white/92 backdrop-blur-sm border border-slateBorder rounded-xl px-3 py-2 text-[11px] font-mono space-y-1 shadow-xs pointer-events-none">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-0.5 bg-navy inline-block"></span>
+              <span class="text-navy font-semibold">Parameter Vector $w = [w_0, w_1]^T$</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-0.5 bg-crimson inline-block"></span>
+              <span class="text-crimson font-semibold">Gradient $\nabla J$ (Steepest Ascent)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-0.5 bg-emerald-600 inline-block"></span>
+              <span class="text-emerald-700 font-semibold">Descent Direction $-\nabla J$</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber inline-block border border-navy/30"></span>
+              <span class="text-navy font-semibold">Global Minimum $w^*$ ($\nabla J = \mathbf{0}$)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Conceptual Note -->
+        <div class="mt-4 bg-cream/75 rounded-2xl px-4 py-3 border border-slateBorder flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-navy/85">
+          <div>
+            <span class="font-bold text-navy">Why $\frac{\partial J}{\partial w_0} = 0$ and $\frac{\partial J}{\partial w_1} = 0$?</span>
+            Setting both partial derivatives to zero forces the tangent plane to become completely horizontal—uniquely identifying the bottom of the convex paraboloid.
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: 2D Parameter Vector Space & Live Controls -->
+      <section class="lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-5 bg-cream/30">
+
+        <!-- 2D Parameter Vector Space & Contour Map -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-navy">2D Vector Space $(w_0, w_1)$</h2>
+              <p class="text-xs text-navy/60">Drag vector tip $w$ directly on the plane</p>
+            </div>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-white border border-slateBorder text-navy/70">
+              $\nabla J \perp \text{Contour}$
+            </span>
+          </div>
+
+          <div id="canvas2dWrapper" class="relative w-full h-[245px] sm:h-[265px] rounded-2xl bg-white border border-slateBorder overflow-hidden cursor-crosshair shadow-xs">
+            <canvas id="canvas2d" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Interactive Sliders & Snap Button -->
+        <div class="bg-white rounded-2xl p-4 border border-slateBorder space-y-3.5 shadow-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- w0 Slider -->
+            <div>
+              <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+                <label for="sliderW0" class="font-bold text-navy">Bias $w_0$</label>
+                <span id="valW0" class="px-2 py-0.5 rounded bg-cream text-navy font-semibold">-0.50</span>
+              </div>
+              <input id="sliderW0" type="range" min="-1.5" max="4.0" step="0.01" value="-0.50" class="w-full" />
+            </div>
+
+            <!-- w1 Slider -->
+            <div>
+              <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+                <label for="sliderW1" class="font-bold text-navy">Slope $w_1$</label>
+                <span id="valW1" class="px-2 py-0.5 rounded bg-cream text-navy font-semibold">2.80</span>
+              </div>
+              <input id="sliderW1" type="range" min="-1.0" max="3.5" step="0.01" value="2.80" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Snap to Closed-Form Minimum Button -->
+          <button
+            id="snapBtn"
+            onclick="snapToMinimum()"
+            class="w-full py-2.5 px-4 rounded-xl bg-amber hover:bg-amber/90 text-navy font-bold text-xs sm:text-sm shadow-sm border border-navy/15 transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            </svg>
+            Snap to Closed-Form Minimum ($\nabla J = 0$)
+          </button>
+        </div>
+
+        <!-- Live Mathematical Readout Card -->
+        <div class="bg-white rounded-2xl p-4 border border-slateBorder space-y-3 shadow-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono font-bold uppercase tracking-wider text-navy/60">Live Calculus Readout</span>
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-crimson/10 text-crimson border border-crimson/25">
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-crimson"></span>
+              <span id="statusText">Sloped Tangent (∇J ≠ 0)</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 font-mono text-xs">
+            <!-- Vector w -->
+            <div class="bg-cream/70 rounded-xl p-2.5 border border-slateBorder">
+              <div class="text-[10px] uppercase text-navy/55 mb-0.5">Parameter Vector $w$</div>
+              <div id="readoutVector" class="font-bold text-navy text-sm">[-0.50, 2.80]ᵀ</div>
+            </div>
+
+            <!-- Loss J(w) -->
+            <div class="bg-cream/70 rounded-xl p-2.5 border border-slateBorder">
+              <div class="text-[10px] uppercase text-navy/55 mb-0.5">Loss Value $J(w_0, w_1)$</div>
+              <div id="readoutLoss" class="font-bold text-navy text-sm">4.825</div>
+            </div>
+
+            <!-- Partial dJ/dw0 -->
+            <div id="boxGrad0" class="bg-cream/70 rounded-xl p-2.5 border border-slateBorder transition-colors">
+              <div class="text-[10px] uppercase text-navy/55 mb-0.5">Partial $\partial J / \partial w_0$</div>
+              <div id="readoutGrad0" class="font-bold text-crimson text-sm">-1.360</div>
+            </div>
+
+            <!-- Partial dJ/dw1 -->
+            <div id="boxGrad1" class="bg-cream/70 rounded-xl p-2.5 border border-slateBorder transition-colors">
+              <div class="text-[10px] uppercase text-navy/55 mb-0.5">Partial $\partial J / \partial w_1$</div>
+              <div id="readoutGrad1" class="font-bold text-crimson text-sm">+2.560</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Mathematical Model:
+     * Synthetic dataset with exact closed-form OLS minimum at:
+     * w* = [w0*, w1*]^T = [1.50, 1.20]^T
+     *
+     * Using symmetric feature values x = [-1, 0, 1, 2] (mean x_bar = 0.5)
+     * J(w0, w1) = (1 / 2n) * sum_{i=1}^n (y_i - (w0 + w1 * x_i))^2 + J_min
+     * Let's construct clean quadratic form directly from real design matrix X:
+     * X = [[1, -0.5], [1, 0.2], [1, 0.8], [1, 1.5]] -> mean(x) = 0.5, var(x) > 0
+     * This creates natural elliptical contours with realistic cross-term covariance!
+     */
+    const X_data = [-0.6, 0.1, 0.9, 1.6]; // 4 data points
+    const w0_star = 1.50;
+    const w1_star = 1.20;
+    const J_base = 0.35; // irreducible residual noise floor so minimum sits cleanly above base plane
+
+    // Precompute exact y_i = w0* + w1* * x_i (plus zero-sum orthogonal residual for J_base)
+    const residuals_base = [0.6, -0.6, -0.6, 0.6]; // orthogonal to [1, x_i] since sum=0 and sum(x_i*r_i)=0
+    const y_data = X_data.map((x, i) => w0_star + w1_star * x + residuals_base[i]);
+
+    // Exact MSE Loss J(w0, w1) = (1 / 2n) * sum (y_i - (w0 + w1 * x_i))^2
+    function computeLoss(w0, w1) {
+      const n = X_data.length;
+      let sumSq = 0;
+      for (let i = 0; i < n; i++) {
+        const err = y_data[i] - (w0 + w1 * X_data[i]);
+        sumSq += err * err;
+      }
+      return sumSq / (2 * n);
+    }
+
+    // Exact Gradient [dJ/dw0, dJ/dw1]^T
+    function computeGradient(w0, w1) {
+      const n = X_data.length;
+      let g0 = 0;
+      let g1 = 0;
+      for (let i = 0; i < n; i++) {
+        const err = (w0 + w1 * X_data[i]) - y_data[i]; // = -(y_i - (w0 + w1*x_i))
+        g0 += err;
+        g1 += err * X_data[i];
+      }
+      return {
+        dw0: g0 / n,
+        dw1: g1 / n
+      };
+    }
+
+    // Active state
+    let state = {
+      w0: -0.50,
+      w1: 2.80,
+      // 3D Camera Spherical Angles
+      yaw: -0.68,    // horizontal rotation (radians)
+      pitch: 0.54,   // vertical elevation angle (radians)
+      zoom: 1.0,
+      animatingSnap: false
+    };
+
+    // DOM Elements
+    const canvas3d = document.getElementById('canvas3d');
+    const ctx3d = canvas3d.getContext('2d');
+    const canvas2d = document.getElementById('canvas2d');
+    const ctx2d = canvas2d.getContext('2d');
+
+    const sliderW0 = document.getElementById('sliderW0');
+    const sliderW1 = document.getElementById('sliderW1');
+    const valW0 = document.getElementById('valW0');
+    const valW1 = document.getElementById('valW1');
+
+    const readoutVector = document.getElementById('readoutVector');
+    const readoutLoss = document.getElementById('readoutLoss');
+    const readoutGrad0 = document.getElementById('readoutGrad0');
+    const readoutGrad1 = document.getElementById('readoutGrad1');
+    const boxGrad0 = document.getElementById('boxGrad0');
+    const boxGrad1 = document.getElementById('boxGrad1');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+
+    // Parameter Space Bounds for Plotting
+    const W0_MIN = -1.5, W0_MAX = 4.0;
+    const W1_MIN = -1.0, W1_MAX = 3.5;
+
+    // Resize Canvases for High-DPI Displays
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const rect3 = canvas3d.parentElement.getBoundingClientRect();
+      canvas3d.width = rect3.width * dpr;
+      canvas3d.height = rect3.height * dpr;
+      ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const rect2 = canvas2d.parentElement.getBoundingClientRect();
+      canvas2d.width = rect2.width * dpr;
+      canvas2d.height = rect2.height * dpr;
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      renderAll();
+    }
+
+    // ---------------------------------------------------------
+    // 3D PROJECTION & RENDERING ENGINE
+    // ---------------------------------------------------------
+    function project3D(w0, w1, jVal, width, height) {
+      // Normalize coordinates around center of domain
+      const cx = (w0 - 1.25) / 2.2;
+      const cy = (w1 - 1.25) / 2.0;
+      const cz = (jVal - 2.2) / 3.2;
+
+      // Rotate around vertical Z-axis (yaw)
+      const cosY = Math.cos(state.yaw);
+      const sinY = Math.sin(state.yaw);
+      const x1 = cx * cosY - cy * sinY;
+      const y1 = cx * sinY + cy * cosY;
+
+      // Tilt around horizontal X-axis (pitch)
+      const cosP = Math.cos(state.pitch);
+      const sinP = Math.sin(state.pitch);
+      const y2 = y1 * cosP - cz * sinP;
+      const z2 = y1 * sinP + cz * cosP;
+
+      // Mild perspective projection
+      const fov = 4.2;
+      const scale = (Math.min(width, height) * 0.42 * state.zoom) / (1 + y2 * 0.18);
+
+      return {
+        x: width * 0.5 + x1 * scale,
+        y: height * 0.54 - z2 * scale,
+        depth: y2
+      };
+    }
+
+    function drawArrow3D(ctx, pStart, pEnd, color, lineWidth = 2.4, headSize = 8) {
+      const dx = pEnd.x - pStart.x;
+      const dy = pEnd.y - pStart.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) return;
+
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(pStart.x, pStart.y);
+      ctx.lineTo(pEnd.x, pEnd.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pEnd.x, pEnd.y);
+      ctx.lineTo(pEnd.x - headSize * Math.cos(angle - Math.PI / 6), pEnd.y - headSize * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(pEnd.x - headSize * Math.cos(angle + Math.PI / 6), pEnd.y - headSize * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render3D() {
+      const rect = canvas3d.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      ctx3d.clearRect(0, 0, W, H);
+
+      const baseZ = 0; // Base plane J = 0
+
+      // 1. Draw Base Parameter Plane (w0, w1, J=0)
+      const steps = 12;
+      ctx3d.strokeStyle = 'rgba(20, 33, 61, 0.08)';
+      ctx3d.lineWidth = 1;
+
+      for (let i = 0; i <= steps; i++) {
+        const u = W0_MIN + (i / steps) * (W0_MAX - W0_MIN);
+        const p1 = project3D(u, W1_MIN, baseZ, W, H);
+        const p2 = project3D(u, W1_MAX, baseZ, W, H);
+        ctx3d.beginPath();
+        ctx3d.moveTo(p1.x, p1.y);
+        ctx3d.lineTo(p2.x, p2.y);
+        ctx3d.stroke();
+
+        const v = W1_MIN + (i / steps) * (W1_MAX - W1_MIN);
+        const q1 = project3D(W0_MIN, v, baseZ, W, H);
+        const q2 = project3D(W0_MAX, v, baseZ, W, H);
+        ctx3d.beginPath();
+        ctx3d.moveTo(q1.x, q1.y);
+        ctx3d.lineTo(q2.x, q2.y);
+        ctx3d.stroke();
+      }
+
+      // Draw Principal Coordinate Axes through Origin (0, 0, 0)
+      const pOrigin = project3D(0, 0, baseZ, W, H);
+      const pW0Axis = project3D(W0_MAX, 0, baseZ, W, H);
+      const pW1Axis = project3D(0, W1_MAX, baseZ, W, H);
+      const pJAxis  = project3D(0, 0, 6.2, W, H);
+
+      drawArrow3D(ctx3d, pOrigin, pW0Axis, 'rgba(20, 33, 61, 0.45)', 1.6, 7);
+      drawArrow3D(ctx3d, pOrigin, pW1Axis, 'rgba(20, 33, 61, 0.45)', 1.6, 7);
+      drawArrow3D(ctx3d, pOrigin, pJAxis,  'rgba(20, 33, 61, 0.45)', 1.6, 7);
+
+      ctx3d.fillStyle = '#14213D';
+      ctx3d.font = '600 12px "JetBrains Mono", monospace';
+      ctx3d.fillText('w₀', pW0Axis.x + 6, pW0Axis.y + 4);
+      ctx3d.fillText('w₁', pW1Axis.x + 6, pW1Axis.y + 4);
+      ctx3d.fillText('J(w₀, w₁)', pJAxis.x - 24, pJAxis.y - 8);
+
+      // 2. Build & Depth-Sort 3D Convex Paraboloid Mesh
+      const gridN = 24;
+      const quads = [];
+      const maxClipJ = 6.5;
+
+      for (let i = 0; i < gridN; i++) {
+        const u0 = W0_MIN + (i / gridN) * (W0_MAX - W0_MIN);
+        const u1 = W0_MIN + ((i + 1) / gridN) * (W0_MAX - W0_MIN);
+        for (let j = 0; j < gridN; j++) {
+          const v0 = W1_MIN + (j / gridN) * (W1_MAX - W1_MIN);
+          const v1 = W1_MIN + ((j + 1) / gridN) * (W1_MAX - W1_MIN);
+
+          const z00 = Math.min(computeLoss(u0, v0), maxClipJ);
+          const z10 = Math.min(computeLoss(u1, v0), maxClipJ);
+          const z11 = Math.min(computeLoss(u1, v1), maxClipJ);
+          const z01 = Math.min(computeLoss(u0, v1), maxClipJ);
+
+          const avgZ = (z00 + z10 + z11 + z01) * 0.25;
+          if (avgZ > maxClipJ - 0.1) continue;
+
+          const p00 = project3D(u0, v0, z00, W, H);
+          const p10 = project3D(u1, v0, z10, W, H);
+          const p11 = project3D(u1, v1, z11, W, H);
+          const p01 = project3D(u0, v1, z01, W, H);
+
+          const avgDepth = (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25;
+          quads.push({ pts: [p00, p10, p11, p01], avgZ, avgDepth });
+        }
+      }
+
+      // Painter's algorithm: draw back-to-front
+      quads.sort((a, b) => b.avgDepth - a.avgDepth);
+
+      for (const q of quads) {
+        const t = Math.min(1, Math.max(0, (q.avgZ - J_base) / 5.5));
+        // Subtle warm-amber near minimum to clean navy-tinted ice higher up
+        const r = Math.round(252 * (1 - t) + 225 * t);
+        const g = Math.round(236 * (1 - t) + 234 * t);
+        const b = Math.round(195 * (1 - t) + 248 * t);
+
+        ctx3d.beginPath();
+        ctx3d.moveTo(q.pts[0].x, q.pts[0].y);
+        ctx3d.lineTo(q.pts[1].x, q.pts[1].y);
+        ctx3d.lineTo(q.pts[2].x, q.pts[2].y);
+        ctx3d.lineTo(q.pts[3].x, q.pts[3].y);
+        ctx3d.closePath();
+
+        ctx3d.fillStyle = `rgba(${r}, ${g}, ${b}, 0.72)`;
+        ctx3d.fill();
+        ctx3d.strokeStyle = 'rgba(20, 33, 61, 0.13)';
+        ctx3d.lineWidth = 0.7;
+        ctx3d.stroke();
+      }
+
+      // 3. Plot Global Minimum w* on Base Plane & Bowl Bottom
+      const jStar = computeLoss(w0_star, w1_star);
+      const pStarBase = project3D(w0_star, w1_star, baseZ, W, H);
+      const pStarSurf = project3D(w0_star, w1_star, jStar, W, H);
+
+      // Dashed vertical drop line at minimum
+      ctx3d.save();
+      ctx3d.setLineDash([4, 4]);
+      ctx3d.strokeStyle = '#FCA311';
+      ctx3d.lineWidth = 1.8;
+      ctx3d.beginPath();
+      ctx3d.moveTo(pStarBase.x, pStarBase.y);
+      ctx3d.lineTo(pStarSurf.x, pStarSurf.y);
+      ctx3d.stroke();
+      ctx3d.restore();
+
+      // Optimal vector w* on base plane
+      drawArrow3D(ctx3d, pOrigin, pStarBase, '#FCA311', 2.4, 8);
+
+      // Gold dot at bottom of bowl
+      ctx3d.beginPath();
+      ctx3d.arc(pStarSurf.x, pStarSurf.y, 6.5, 0, Math.PI * 2);
+      ctx3d.fillStyle = '#FCA311';
+      ctx3d.fill();
+      ctx3d.lineWidth = 2;
+      ctx3d.strokeStyle = '#14213D';
+      ctx3d.stroke();
+
+      ctx3d.fillStyle = '#14213D';
+      ctx3d.font = '700 11px "JetBrains Mono", monospace';
+      ctx3d.fillText('w* (∇J = 0)', pStarSurf.x + 10, pStarSurf.y + 4);
+
+      // 4. Plot Active Parameter Vector w on Base Plane & Projection onto Surface
+      const curJ = Math.min(computeLoss(state.w0, state.w1), maxClipJ);
+      const grad = computeGradient(state.w0, state.w1);
+      const gradNorm = Math.hypot(grad.dw0, grad.dw1);
+
+      const pCurBase = project3D(state.w0, state.w1, baseZ, W, H);
+      const pCurSurf = project3D(state.w0, state.w1, curJ, W, H);
+
+      // Draw Active Vector w = [w0, w1]^T from Origin (0,0,0) on Base Plane
+      drawArrow3D(ctx3d, pOrigin, pCurBase, '#14213D', 2.8, 9);
+
+      // Vertical projection line from base plane (w0, w1, 0) up to loss surface (w0, w1, J(w))
+      ctx3d.save();
+      ctx3d.setLineDash([4, 4]);
+      ctx3d.strokeStyle = 'rgba(20, 33, 61, 0.55)';
+      ctx3d.lineWidth = 1.6;
+      ctx3d.beginPath();
+      ctx3d.moveTo(pCurBase.x, pCurBase.y);
+      ctx3d.lineTo(pCurSurf.x, pCurSurf.y);
+      ctx3d.stroke();
+      ctx3d.restore();
+
+      // 5. Render Local Tangent Plane Patch at (w0, w1, J(w))
+      // Linear approximation: J_tan(w0 + du, w1 + dv) = curJ + grad.dw0 * du + grad.dw1 * dv
+      const patchR = 0.65;
+      const tCorners = [
+        [-patchR, -patchR],
+        [ patchR, -patchR],
+        [ patchR,  patchR],
+        [-patchR,  patchR]
+      ].map(([du, dv]) => {
+        const zTan = curJ + grad.dw0 * du + grad.dw1 * dv;
+        return project3D(state.w0 + du, state.w1 + dv, zTan, W, H);
+      });
+
+      const isAtMin = gradNorm < 0.035;
+      ctx3d.beginPath();
+      ctx3d.moveTo(tCorners[0].x, tCorners[0].y);
+      ctx3d.lineTo(tCorners[1].x, tCorners[1].y);
+      ctx3d.lineTo(tCorners[2].x, tCorners[2].y);
+      ctx3d.lineTo(tCorners[3].x, tCorners[3].y);
+      ctx3d.closePath();
+
+      ctx3d.fillStyle = isAtMin ? 'rgba(252, 163, 17, 0.28)' : 'rgba(230, 57, 70, 0.14)';
+      ctx3d.fill();
+      ctx3d.strokeStyle = isAtMin ? '#FCA311' : 'rgba(230, 57, 70, 0.65)';
+      ctx3d.lineWidth = 1.6;
+      ctx3d.stroke();
+
+      // 6. Draw Gradient Vector (Ascent) & Negative Gradient (Descent) on Tangent Plane
+      if (!isAtMin) {
+        const scaleG = Math.min(0.85, 0.35 * gradNorm) / (gradNorm || 1);
+        const du = grad.dw0 * scaleG;
+        const dv = grad.dw1 * scaleG;
+        const dJ = grad.dw0 * du + grad.dw1 * dv;
+
+        const pAscent  = project3D(state.w0 + du, state.w1 + dv, curJ + dJ, W, H);
+        const pDescent = project3D(state.w0 - du, state.w1 - dv, curJ - dJ, W, H);
+
+        drawArrow3D(ctx3d, pCurSurf, pAscent,  '#E63946', 2.5, 8);
+        drawArrow3D(ctx3d, pCurSurf, pDescent, '#059669', 2.5, 8);
+
+        ctx3d.fillStyle = '#E63946';
+        ctx3d.font = '700 11px "JetBrains Mono", monospace';
+        ctx3d.fillText('∇J', pAscent.x + 6, pAscent.y - 4);
+      }
+
+      // Active Point Marker on Surface
+      ctx3d.beginPath();
+      ctx3d.arc(pCurSurf.x, pCurSurf.y, 6, 0, Math.PI * 2);
+      ctx3d.fillStyle = isAtMin ? '#FCA311' : '#14213D';
+      ctx3d.fill();
+      ctx3d.lineWidth = 2;
+      ctx3d.strokeStyle = '#FFFFFF';
+      ctx3d.stroke();
+    }
+
+    // ---------------------------------------------------------
+    // 2D PARAMETER VECTOR SPACE & CONTOUR MAP RENDERING
+    // ---------------------------------------------------------
+    function to2DScreen(w0, w1, W, H, pad) {
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const x = pad.left + ((w0 - W0_MIN) / (W0_MAX - W0_MIN)) * plotW;
+      const y = pad.top + ((W1_MAX - w1) / (W1_MAX - W1_MIN)) * plotH;
+      return { x, y };
+    }
+
+    function from2DScreen(px, py, W, H, pad) {
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const w0 = W0_MIN + ((px - pad.left) / plotW) * (W0_MAX - W0_MIN);
+      const w1 = W1_MAX - ((py - pad.top) / plotH) * (W1_MAX - W1_MIN);
+      return {
+        w0: Math.min(W0_MAX, Math.max(W0_MIN, w0)),
+        w1: Math.min(W1_MAX, Math.max(W1_MIN, w1))
+      };
+    }
+
+    function render2D() {
+      const rect = canvas2d.parentElement.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      ctx2d.clearRect(0, 0, W, H);
+
+      const pad = { left: 38, right: 20, top: 20, bottom: 32 };
+
+      // 1. Background Grid
+      ctx2d.strokeStyle = 'rgba(20, 33, 61, 0.06)';
+      ctx2d.lineWidth = 1;
+      for (let w0 = -1; w0 <= 4; w0 += 0.5) {
+        const p1 = to2DScreen(w0, W1_MIN, W, H, pad);
+        const p2 = to2DScreen(w0, W1_MAX, W, H, pad);
+        ctx2d.beginPath();
+        ctx2d.moveTo(p1.x, p1.y);
+        ctx2d.lineTo(p2.x, p2.y);
+        ctx2d.stroke();
+      }
+      for (let w1 = -1; w1 <= 3.5; w1 += 0.5) {
+        const p1 = to2DScreen(W0_MIN, w1, W, H, pad);
+        const p2 = to2DScreen(W0_MAX, w1, W, H, pad);
+        ctx2d.beginPath();
+        ctx2d.moveTo(p1.x, p1.y);
+        ctx2d.lineTo(p2.x, p2.y);
+        ctx2d.stroke();
+      }
+
+      // 2. Elliptical Contour Curves of J(w0, w1) around (w0*, w1*)
+      // Since J(w) = J_min + 0.5 * (w - w*)^T H (w - w*), level curves are exact ellipses!
+      // Compute Hessian H = (1/n) X^T X
+      const n = X_data.length;
+      let h00 = 1;
+      let h01 = X_data.reduce((a, b) => a + b, 0) / n;
+      let h11 = X_data.reduce((a, b) => a + b * b, 0) / n;
+
+      // Eigen-decomposition of 2x2 symmetric Hessian H
+      const trace = h00 + h11;
+      const det = h00 * h11 - h01 * h01;
+      const disc = Math.sqrt(Math.max(0, (trace * trace) / 4 - det));
+      const lam1 = trace / 2 + disc;
+      const lam2 = trace / 2 - disc;
+      const theta = Math.atan2(lam1 - h00, h01);
+
+      const jMin = computeLoss(w0_star, w1_star);
+      const levels = [0.15, 0.45, 0.95, 1.7, 2.7, 4.0];
+
+      levels.forEach((deltaJ, idx) => {
+        // 0.5 * (lam1 * u^2 + lam2 * v^2) = deltaJ => u = sqrt(2*deltaJ/lam1)
+        const r1 = Math.sqrt((2 * deltaJ) / lam1);
+        const r2 = Math.sqrt((2 * deltaJ) / lam2);
+
+        ctx2d.beginPath();
+        const segs = 72;
+        for (let s = 0; s <= segs; s++) {
+          const ang = (s / segs) * Math.PI * 2;
+          const u = r1 * Math.cos(ang);
+          const v = r2 * Math.sin(ang);
+          const dw0 = u * Math.cos(theta) - v * Math.sin(theta);
+          const dw1 = u * Math.sin(theta) + v * Math.cos(theta);
+          const pt = to2DScreen(w0_star + dw0, w1_star + dw1, W, H, pad);
+          if (s === 0) ctx2d.moveTo(pt.x, pt.y);
+          else ctx2d.lineTo(pt.x, pt.y);
+        }
+        ctx2d.closePath();
+        ctx2d.strokeStyle = idx === 0 ? 'rgba(252, 163, 17, 0.55)' : 'rgba(20, 33, 61, 0.16)';
+        ctx2d.lineWidth = idx === 0 ? 1.5 : 1.1;
+        ctx2d.stroke();
+      });
+
+      // 3. Coordinate Axes through Origin (0, 0)
+      const p0 = to2DScreen(0, 0, W, H, pad);
+      const pxMin = to2DScreen(W0_MIN, 0, W, H, pad);
+      const pxMax = to2DScreen(W0_MAX, 0, W, H, pad);
+      const pyMin = to2DScreen(0, W1_MIN, W, H, pad);
+      const pyMax = to2DScreen(0, W1_MAX, W, H, pad);
+
+      ctx2d.strokeStyle = 'rgba(20, 33, 61, 0.35)';
+      ctx2d.lineWidth = 1.4;
+      ctx2d.beginPath();
+      ctx2d.moveTo(pxMin.x, pxMin.y);
+      ctx2d.lineTo(pxMax.x, pxMax.y);
+      ctx2d.moveTo(pyMin.x, pyMin.y);
+      ctx2d.lineTo(pyMax.x, pyMax.y);
+      ctx2d.stroke();
+
+      // Axis Labels
+      ctx2d.fillStyle = '#14213D';
+      ctx2d.font = '700 12px "JetBrains Mono", monospace';
+      ctx2d.fillText('w₀', pxMax.x - 18, pxMax.y - 6);
+      ctx2d.fillText('w₁', pyMax.x + 6, pyMax.y + 12);
+      ctx2d.fillStyle = 'rgba(20, 33, 61, 0.55)';
+      ctx2d.font = '500 10px "JetBrains Mono", monospace';
+      ctx2d.fillText('(0,0)', p0.x - 28, p0.y + 13);
+
+      // 4. Component Dashed Projections of Active Vector w = [w0, w1]^T
+      const pCur = to2DScreen(state.w0, state.w1, W, H, pad);
+      const pProjW0 = to2DScreen(state.w0, 0, W, H, pad);
+      const pProjW1 = to2DScreen(0, state.w1, W, H, pad);
+
+      ctx2d.save();
+      ctx2d.setLineDash([4, 4]);
+      ctx2d.strokeStyle = 'rgba(20, 33, 61, 0.35)';
+      ctx2d.lineWidth = 1.2;
+      ctx2d.beginPath();
+      ctx2d.moveTo(pCur.x, pCur.y);
+      ctx2d.lineTo(pProjW0.x, pProjW0.y);
+      ctx2d.moveTo(pCur.x, pCur.y);
+      ctx2d.lineTo(pProjW1.x, pProjW1.y);
+      ctx2d.stroke();
+      ctx2d.restore();
+
+      // 5. Optimal Closed-Form Vector w* = [1.50, 1.20]^T
+      const pStar = to2DScreen(w0_star, w1_star, W, H, pad);
+      drawArrow3D(ctx2d, p0, pStar, '#FCA311', 2.4, 8);
+
+      ctx2d.beginPath();
+      ctx2d.arc(pStar.x, pStar.y, 5.5, 0, Math.PI * 2);
+      ctx2d.fillStyle = '#FCA311';
+      ctx2d.fill();
+      ctx2d.lineWidth = 1.8;
+      ctx2d.strokeStyle = '#14213D';
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#14213D';
+      ctx2d.font = '700 11px "JetBrains Mono", monospace';
+      ctx2d.fillText('w*', pStar.x + 8, pStar.y + 4);
+
+      // 6. Active Parameter Vector w = [w0, w1]^T from Origin
+      drawArrow3D(ctx2d, p0, pCur, '#14213D', 2.8, 9);
+
+      // 7. Gradient Vector ∇J (perpendicular to elliptical contour)
+      const grad = computeGradient(state.w0, state.w1);
+      const gradNorm = Math.hypot(grad.dw0, grad.dw1);
+      const isAtMin = gradNorm < 0.035;
+
+      if (!isAtMin) {
+        const gScale = 0.32;
+        const pGradTip = to2DScreen(state.w0 + grad.dw0 * gScale, state.w1 + grad.dw1 * gScale, W, H, pad);
+        drawArrow3D(ctx2d, pCur, pGradTip, '#E63946', 2.2, 7);
+
+        ctx2d.fillStyle = '#E63946';
+        ctx2d.font = '700 11px "JetBrains Mono", monospace';
+        ctx2d.fillText('∇J', pGradTip.x + 5, pGradTip.y - 3);
+      }
+
+      // Active Draggable Handle at Tip of Vector w
+      ctx2d.beginPath();
+      ctx2d.arc(pCur.x, pCur.y, 6.5, 0, Math.PI * 2);
+      ctx2d.fillStyle = isAtMin ? '#FCA311' : '#14213D';
+      ctx2d.fill();
+      ctx2d.lineWidth = 2.2;
+      ctx2d.strokeStyle = '#FFFFFF';
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#14213D';
+      ctx2d.font = '700 11px "JetBrains Mono", monospace';
+      ctx2d.fillText('w', pCur.x - 14, pCur.y - 9);
+    }
+
+    // ---------------------------------------------------------
+    // UI READOUTS & SYNCHRONIZATION
+    // ---------------------------------------------------------
+    function updateReadouts() {
+      const loss = computeLoss(state.w0, state.w1);
+      const grad = computeGradient(state.w0, state.w1);
+      const gradNorm = Math.hypot(grad.dw0, grad.dw1);
+      const isAtMin = gradNorm < 0.035;
+
+      sliderW0.value = state.w0.toFixed(2);
+      sliderW1.value = state.w1.toFixed(2);
+      valW0.textContent = state.w0.toFixed(2);
+      valW1.textContent = state.w1.toFixed(2);
+
+      readoutVector.textContent = `[${state.w0.toFixed(2)}, ${state.w1.toFixed(2)}]ᵀ`;
+      readoutLoss.textContent = loss.toFixed(3);
+
+      const g0Display = Math.abs(grad.dw0) < 0.005 ? '0.000' : (grad.dw0 >= 0 ? '+' : '') + grad.dw0.toFixed(3);
+      const g1Display = Math.abs(grad.dw1) < 0.005 ? '0.000' : (grad.dw1 >= 0 ? '+' : '') + grad.dw1.toFixed(3);
+
+      readoutGrad0.textContent = g0Display;
+      readoutGrad1.textContent = g1Display;
+
+      if (isAtMin) {
+        readoutGrad0.className = 'font-bold text-emerald-700 text-sm';
+        readoutGrad1.className = 'font-bold text-emerald-700 text-sm';
+        boxGrad0.classList.add('bg-amber/15', 'border-amber');
+        boxGrad1.classList.add('bg-amber/15', 'border-amber');
+
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber/20 text-navy border border-amber';
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+        statusText.textContent = 'Flat Tangent / Minimum (∇J = 0)';
+      } else {
+        readoutGrad0.className = 'font-bold text-crimson text-sm';
+        readoutGrad1.className = 'font-bold text-crimson text-sm';
+        boxGrad0.classList.remove('bg-amber/15', 'border-amber');
+        boxGrad1.classList.remove('bg-amber/15', 'border-amber');
+
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-crimson/10 text-crimson border border-crimson/25';
+        statusDot.className = 'w-2 h-2 rounded-full bg-crimson';
+        statusText.textContent = 'Sloped Tangent (∇J ≠ 0)';
+      }
+    }
+
+    function renderAll() {
+      updateReadouts();
+      render3D();
+      render2D();
+    }
+
+    // ---------------------------------------------------------
+    // INTERACTIONS: SLIDERS, 2D DRAGGING, 3D ORBIT, SNAP ANIMATION
+    // ---------------------------------------------------------
+    sliderW0.addEventListener('input', (e) => {
+      state.animatingSnap = false;
+      state.w0 = parseFloat(e.target.value);
+      renderAll();
+    });
+
+    sliderW1.addEventListener('input', (e) => {
+      state.animatingSnap = false;
+      state.w1 = parseFloat(e.target.value);
+      renderAll();
+    });
+
+    // 3D Orbit Dragging
+    let isDragging3D = false;
+    let last3D = { x: 0, y: 0 };
+
+    canvas3d.addEventListener('pointerdown', (e) => {
+      isDragging3D = true;
+      last3D = { x: e.clientX, y: e.clientY };
+      canvas3d.setPointerCapture(e.pointerId);
+    });
+
+    canvas3d.addEventListener('pointermove', (e) => {
+      if (!isDragging3D) return;
+      const dx = e.clientX - last3D.x;
+      const dy = e.clientY - last3D.y;
+      last3D = { x: e.clientX, y: e.clientY };
+
+      state.yaw += dx * 0.008;
+      state.pitch = Math.min(1.48, Math.max(0.08, state.pitch + dy * 0.008));
+      render3D();
+    });
+
+    canvas3d.addEventListener('pointerup', (e) => {
+      isDragging3D = false;
+      canvas3d.releasePointerCapture(e.pointerId);
+    });
+
+    // 2D Vector Space Dragging
+    let isDragging2D = false;
+
+    function updateFrom2DPointer(e) {
+      const rect = canvas2d.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const pad = { left: 38, right: 20, top: 20, bottom: 32 };
+      const coords = from2DScreen(px, py, rect.width, rect.height, pad);
+
+      // Gentle magnetic snap when very close to optimal w*
+      if (Math.hypot(coords.w0 - w0_star, coords.w1 - w1_star) < 0.08) {
+        state.w0 = w0_star;
+        state.w1 = w1_star;
+      } else {
+        state.w0 = coords.w0;
+        state.w1 = coords.w1;
+      }
+      renderAll();
+    }
+
+    canvas2d.addEventListener('pointerdown', (e) => {
+      state.animatingSnap = false;
+      isDragging2D = true;
+      canvas2d.setPointerCapture(e.pointerId);
+      updateFrom2DPointer(e);
+    });
+
+    canvas2d.addEventListener('pointermove', (e) => {
+      if (!isDragging2D) return;
+      updateFrom2DPointer(e);
+    });
+
+    canvas2d.addEventListener('pointerup', (e) => {
+      isDragging2D = false;
+      canvas2d.releasePointerCapture(e.pointerId);
+    });
+
+    // Smooth Snap Animation to Closed-Form Minimum w*
+    function snapToMinimum() {
+      state.animatingSnap = true;
+      function step() {
+        if (!state.animatingSnap) return;
+        const dw0 = w0_star - state.w0;
+        const dw1 = w1_star - state.w1;
+        if (Math.hypot(dw0, dw1) < 0.003) {
+          state.w0 = w0_star;
+          state.w1 = w1_star;
+          state.animatingSnap = false;
+          renderAll();
+          return;
+        }
+        state.w0 += dw0 * 0.16;
+        state.w1 += dw1 * 0.16;
+        renderAll();
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    // Camera Presets
+    function setCameraPreset(preset) {
+      if (preset === 'perspective') {
+        state.yaw = -0.68;
+        state.pitch = 0.54;
+      } else if (preset === 'top') {
+        state.yaw = 0.0;
+        state.pitch = 1.48;
+      } else if (preset === 'side') {
+        state.yaw = -0.25;
+        state.pitch = 0.12;
+      }
+      render3D();
+    }
+
+    // Clean Slide Mode
+    function enterCleanMode() {
+      document.body.classList.add('clean-mode');
+    }
+
+    function exitCleanMode() {
+      document.body.classList.remove('clean-mode');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('clean-mode')) {
+        exitCleanMode();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvases);
+    window.addEventListener('load', resizeCanvases);
+  </script>
+</body>
+</html>
