@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Cost / Loss &amp; Gradient Descent Visualizer</title>
+  <!-- Google Fonts: Inter for UI & JetBrains Mono for Math/Numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       STRICT COLOR PALETTE DEFINITIONS
+       ONLY THESE 7 COLORS ARE USED:
+       #000000, #14213d, #fca311, #e5e5e5, #ffffff, #e63946, #d96c75
+       ========================================================================== */
+    :root {
+      --c-black: #000000;
+      --c-navy: #14213d;
+      --c-amber: #fca311;
+      --c-gray: #e5e5e5;
+      --c-white: #ffffff;
+      --c-red: #e63946;
+      --c-rose: #d96c75;
+
+      /* Strict rgba variants derived exclusively from the 7 hex colors */
+      --c-navy-tint: rgba(20, 33, 61, 0.05);
+      --c-amber-tint: rgba(252, 163, 17, 0.16);
+      --c-red-tint: rgba(230, 57, 70, 0.10);
+      --c-rose-tint: rgba(217, 108, 117, 0.14);
+      --c-gray-tint: rgba(229, 229, 229, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--c-white);
+      color: var(--c-black);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .ltr-math {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* ==========================================================================
+       HEADER BAR
+       ========================================================================== */
+    header {
+      background-color: var(--c-white);
+      border-bottom: 2px solid var(--c-gray);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-navy {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+    }
+
+    h1 {
+      color: var(--c-navy);
+      font-size: 1.28rem;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      color: var(--c-black);
+      font-size: 0.88rem;
+      font-weight: 400;
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preset-btn {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1.5px solid var(--c-gray);
+      background-color: var(--c-white);
+      color: var(--c-navy);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--c-navy);
+      background-color: var(--c-navy-tint);
+    }
+
+    .preset-btn.active {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+      border-color: var(--c-navy);
+    }
+
+    .preset-btn.preset-warn.active {
+      background-color: var(--c-red);
+      border-color: var(--c-red);
+      color: var(--c-white);
+    }
+
+    .preset-btn.preset-amber.active {
+      background-color: var(--c-amber);
+      border-color: var(--c-amber);
+      color: var(--c-black);
+    }
+
+    /* ==========================================================================
+       MAIN CONTAINER
+       ========================================================================== */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ==========================================================================
+       PLAYBACK & ITERATION SCRUBBER BAR
+       ========================================================================== */
+    .playback-card {
+      background-color: var(--c-white);
+      border: 1.5px solid var(--c-gray);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .transport-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-play {
+      background-color: var(--c-amber);
+      color: var(--c-black);
+      border: 2px solid var(--c-amber);
+      min-width: 132px;
+    }
+
+    .btn-play.playing {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+      border-color: var(--c-navy);
+    }
+
+    .btn-step {
+      background-color: var(--c-white);
+      color: var(--c-navy);
+      border: 1.5px solid var(--c-navy);
+    }
+
+    .btn-step:hover {
+      background-color: var(--c-navy-tint);
+    }
+
+    .btn-secondary {
+      background-color: var(--c-white);
+      color: var(--c-black);
+      border: 1.5px solid var(--c-gray);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--c-navy);
+      background-color: var(--c-gray-tint);
+    }
+
+    .scrubber-wrapper {
+      flex: 1 1 320px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--c-gray-tint);
+      border: 1px solid var(--c-gray);
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+
+    .scrubber-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--c-navy);
+      white-space: nowrap;
+    }
+
+    .iter-badge {
+      background-color: var(--c-amber);
+      color: var(--c-black);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 2px 10px;
+      border-radius: 6px;
+      min-width: 82px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      background: var(--c-gray);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--c-navy);
+      border: 2.5px solid var(--c-amber);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--c-navy);
+      border: 2.5px solid var(--c-amber);
+      cursor: pointer;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--c-white);
+      border: 1.5px solid var(--c-gray);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .speed-btn {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 9px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--c-black);
+      cursor: pointer;
+    }
+
+    .speed-btn.active {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+    }
+
+    /* Alert Banner for Divergence */
+    .divergence-banner {
+      display: none;
+      background-color: var(--c-red-tint);
+      border: 2px solid var(--c-red);
+      color: var(--c-red);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .divergence-banner.visible {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       3-PANEL VISUALIZATION GRID
+       ========================================================================== */
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1120px) {
+      .visual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel-card {
+      background-color: var(--c-white);
+      border: 1.5px solid var(--c-gray);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--c-gray);
+      padding-bottom: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--c-navy);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background-color: var(--c-navy);
+      color: var(--c-white);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .panel-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background-color: var(--c-gray-tint);
+      color: var(--c-black);
+      border: 1px solid var(--c-gray);
+    }
+
+    .panel-tag.amber-tag {
+      background-color: var(--c-amber-tint);
+      border-color: var(--c-amber);
+      color: var(--c-black);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: var(--c-white);
+      border: 1px solid var(--c-gray);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #contourCanvas {
+      cursor: crosshair;
+    }
+
+    .panel-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--c-black);
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-swatch {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .mini-toggle-group {
+      display: inline-flex;
+      border: 1px solid var(--c-gray);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-toggle {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border: none;
+      background: var(--c-white);
+      color: var(--c-black);
+      cursor: pointer;
+    }
+
+    .mini-toggle.active {
+      background: var(--c-navy);
+      color: var(--c-white);
+    }
+
+    /* ==========================================================================
+       BOTTOM SECTION: HYPERPARAMETERS & LIVE MATH TELEMETRY
+       ========================================================================== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-card, .telemetry-card {
+      background-color: var(--c-white);
+      border: 1.5px solid var(--c-gray);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-heading {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--c-navy);
+      border-bottom: 1px solid var(--c-gray);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .param-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .param-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .val-pill {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .two-col-sliders {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .segmented-control {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background-color: var(--c-gray-tint);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--c-gray);
+    }
+
+    .seg-btn {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--c-black);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background-color: var(--c-navy);
+      color: var(--c-white);
+    }
+
+    /* Live Math Boxes */
+    .math-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .math-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .math-box {
+      border: 1.5px solid var(--c-gray);
+      border-radius: 9px;
+      padding: 10px 12px;
+      background-color: var(--c-white);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .math-box.highlight-amber {
+      border-color: var(--c-amber);
+      background-color: var(--c-amber-tint);
+    }
+
+    .math-box.highlight-red {
+      border-color: var(--c-red);
+      background-color: var(--c-red-tint);
+    }
+
+    .math-box-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--c-navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .math-box-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--c-black);
+      padding-top: 2px;
+    }
+
+    .update-formula-box {
+      border: 1.5px solid var(--c-navy);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background-color: var(--c-navy-tint);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .update-formula-header {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--c-navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .update-formula-line {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--c-black);
+      background-color: var(--c-white);
+      border: 1px solid var(--c-gray);
+      border-radius: 7px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .flow-steps-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .flow-steps-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .flow-step {
+      border: 1px solid var(--c-gray);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.76rem;
+      background-color: var(--c-white);
+    }
+
+    .flow-step strong {
+      color: var(--c-navy);
+      display: block;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOP HEADER BAR
+       ======================================================================== -->
+  <header>
+    <div class="brand-group">
+      <div class="brand-title-row">
+        <span class="badge-navy">Interactive Optimization Demo</span>
+        <h1>Cost / Loss Function &amp; Gradient Descent Simulator</h1>
+      </div>
+      <p class="subtitle">Step-by-step visualization of data flow, gradient computation (<span class="ltr-math">∇J</span>), and parameter updates across every <span class="ltr-math">Iteration</span></p>
+    </div>
+
+    <div class="preset-bar" aria-label="Presentation Presets">
+      <button class="preset-btn active" id="preset-standard" onclick="applyPreset('standard')">
+        Standard (Smooth Convergence)
+      </button>
+      <button class="preset-btn preset-warn" id="preset-diverge" onclick="applyPreset('diverge')">
+        Large Learning Rate (Divergence)
+      </button>
+      <button class="preset-btn" id="preset-ill" onclick="applyPreset('ill')">
+        Ill-Conditioned Valley
+      </button>
+      <button class="preset-btn preset-amber" id="preset-minibatch" onclick="applyPreset('minibatch')">
+        Mini-Batch / SGD Mode
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ======================================================================
+         PLAYBACK & ITERATION SCRUBBER BAR
+         ====================================================================== -->
+    <section class="playback-card" aria-label="Algorithm Playback Controls">
+      <div class="transport-controls">
+        <button id="btnPlayPause" class="btn btn-play" onclick="togglePlay()">
+          <span id="playIcon">▶</span>
+          <span id="playText">Auto Play</span>
+        </button>
+        <button class="btn btn-step" onclick="stepBackward()" title="Step Backward">
+          Prev Step (-1)
+        </button>
+        <button class="btn btn-step" onclick="stepForward()" title="Step Forward">
+          Next Step (+1)
+        </button>
+        <button class="btn btn-secondary" onclick="resetToZero()" title="Reset to t=0">
+          Reset (<span class="ltr-math">t=0</span>)
+        </button>
+        <button class="btn btn-secondary" onclick="regenerateDataset()" title="Generate New Random Dataset">
+          New Random Data
+        </button>
+      </div>
+
+      <div class="scrubber-wrapper">
+        <span class="scrubber-label"><span class="ltr-math">Iteration</span>:</span>
+        <span id="iterBadge" class="iter-badge ltr-math">t = 0 / 120</span>
+        <input type="range" id="iterSlider" min="0" max="120" value="0" oninput="onScrub(this.value)" />
+      </div>
+
+      <div class="speed-group" aria-label="Animation Speed">
+        <button class="speed-btn" data-speed="0.5" onclick="setSpeed(0.5, this)">Slow 0.5x</button>
+        <button class="speed-btn active" data-speed="1" onclick="setSpeed(1, this)">Normal 1x</button>
+        <button class="speed-btn" data-speed="2" onclick="setSpeed(2, this)">Fast 2x</button>
+      </div>
+    </section>
+
+    <!-- DIVERGENCE WARNING BANNER -->
+    <div id="divergenceBanner" class="divergence-banner" role="alert">
+      <span>⚠️ Divergence Warning: Learning rate <span class="ltr-math">α</span> is too large! Steps overshoot the valley minimum and the <span class="ltr-math">Cost</span> explodes.</span>
+      <button class="btn btn-step" style="padding: 5px 12px; font-size: 0.8rem;" onclick="applyPreset('standard')">Reset to Safe Learning Rate</button>
+    </div>
+
+    <!-- ======================================================================
+         MAIN 3-PANEL VISUALIZATION GRID
+         ====================================================================== -->
+    <section class="visual-grid">
+
+      <!-- PANEL 1: DATA SPACE & REGRESSION FIT -->
+      <article class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-num">1</span>
+            <span>Data Space &amp; Model Fit</span>
+          </div>
+          <div class="mini-toggle-group" title="Select Polynomial Degree">
+            <button id="btnLinearModel" class="mini-toggle active" onclick="setModelDegree(1)">Linear (<span class="ltr-math">w₀+w₁x</span>)</button>
+            <button id="btnPolyModel" class="mini-toggle" onclick="setModelDegree(2)">Degree 2 (<span class="ltr-math">+w₂x²</span>)</button>
+          </div>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="dataCanvas"></canvas>
+        </div>
+
+        <div class="panel-footer">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot" style="background:#14213d;"></span>Dataset</span>
+            <span class="legend-item"><span class="dot" style="background:#fca311; border:1.5px solid #000;"></span>Active Batch</span>
+            <span class="legend-item"><span class="line-swatch" style="background:#14213d;"></span>Model <span class="ltr-math">ŷ</span></span>
+            <span class="legend-item"><span class="line-swatch" style="background:#e63946;"></span>Residual <span class="ltr-math">(ŷ - y)</span></span>
+          </div>
+          <span class="panel-tag ltr-math" id="modelEqTag">ŷ = w₀ + w₁x</span>
+        </div>
+      </article>
+
+      <!-- PANEL 2: COST FUNCTION CONTOUR LANDSCAPE -->
+      <article class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-num">2</span>
+            <span>Cost Function Contour <span class="ltr-math">J(w₀, w₁)</span></span>
+          </div>
+          <span class="panel-tag amber-tag">Click anywhere on plot to set <span class="ltr-math">w⁽⁰⁾</span></span>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="contourCanvas"></canvas>
+        </div>
+
+        <div class="panel-footer">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot" style="background:#fca311; border:1.5px solid #000;"></span>Current <span class="ltr-math">w⁽ᵗ⁾</span></span>
+            <span class="legend-item"><span class="line-swatch" style="background:#d96c75;"></span>Trajectory</span>
+            <span class="legend-item"><span class="line-swatch" style="background:#e63946;"></span>Step <span class="ltr-math">-α∇J</span></span>
+            <span class="legend-item"><span style="color:#14213d; font-weight:800;">★</span>Global Min <span class="ltr-math">w*</span></span>
+          </div>
+          <span class="panel-tag ltr-math" id="condNumTag">κ(XᵀX) = 1.0</span>
+        </div>
+      </article>
+
+      <!-- PANEL 3: LOSS VS ITERATION CURVE -->
+      <article class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="panel-num">3</span>
+            <span>Loss Curve (<span class="ltr-math">Cost vs. Iteration</span>)</span>
+          </div>
+          <span class="panel-tag ltr-math" id="lossReductionTag">Loss Drop: 0.0%</span>
+        </div>
+
+        <div class="canvas-box">
+          <canvas id="lossCanvas"></canvas>
+        </div>
+
+        <div class="panel-footer">
+          <div class="legend-items">
+            <span class="legend-item"><span class="line-swatch" style="background:#14213d;"></span>History <span class="ltr-math">J(w⁽ᵏ⁾)</span></span>
+            <span class="legend-item"><span class="line-swatch" style="background:#e5e5e5;"></span>Remaining</span>
+            <span class="legend-item"><span class="dot" style="background:#fca311; border:1.5px solid #000;"></span>Current Cost</span>
+          </div>
+          <span class="panel-tag ltr-math" id="initCostTag">J(w⁽⁰⁾) = 0.00</span>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- ======================================================================
+         BOTTOM SECTION: HYPERPARAMETERS & LIVE MATHEMATICAL TELEMETRY
+         ====================================================================== -->
+    <section class="bottom-grid">
+
+      <!-- HYPERPARAMETER CONTROLS -->
+      <div class="control-card">
+        <div class="section-heading">
+          <span>Hyperparameters &amp; Starting Point</span>
+          <span class="panel-tag ltr-math" id="datasetSizeTag">m = 16 samples</span>
+        </div>
+
+        <!-- Learning Rate Alpha -->
+        <div class="param-row">
+          <div class="param-label-row">
+            <label for="alphaSlider">Learning Rate (<span class="ltr-math">α</span>):</label>
+            <span id="alphaVal" class="val-pill ltr-math">α = 0.150</span>
+          </div>
+          <input type="range" id="alphaSlider" min="0.005" max="1.25" step="0.005" value="0.15" oninput="onAlphaChange(this.value)" />
+        </div>
+
+        <!-- Batch Mode -->
+        <div class="param-row">
+          <div class="param-label-row">
+            <span>Batch Size (<span class="ltr-math">B</span>) per <span class="ltr-math">Iteration</span>:</span>
+            <span id="batchInfoBadge" class="panel-tag ltr-math">B = 16 (Full Dataset)</span>
+          </div>
+          <div class="segmented-control">
+            <button id="mode-batch" class="seg-btn active" onclick="setBatchMode('batch')">Batch GD (Full)</button>
+            <button id="mode-minibatch" class="seg-btn" onclick="setBatchMode('minibatch')">Mini-Batch (B=4)</button>
+            <button id="mode-sgd" class="seg-btn" onclick="setBatchMode('sgd')">SGD (B=1)</button>
+          </div>
+        </div>
+
+        <!-- Initial Weights w0^(0) and w1^(0) -->
+        <div class="two-col-sliders">
+          <div class="param-row">
+            <div class="param-label-row">
+              <label for="w0Slider">Initial Intercept (<span class="ltr-math">w₀⁽⁰⁾</span>):</label>
+              <span id="w0InitVal" class="val-pill ltr-math">-2.00</span>
+            </div>
+            <input type="range" id="w0Slider" min="-4.0" max="6.0" step="0.1" value="-2.0" oninput="onInitWeightChange()" />
+          </div>
+
+          <div class="param-row">
+            <div class="param-label-row">
+              <label for="w1Slider">Initial Slope (<span class="ltr-math">w₁⁽⁰⁾</span>):</label>
+              <span id="w1InitVal" class="val-pill ltr-math">-2.00</span>
+            </div>
+            <input type="range" id="w1Slider" min="-4.0" max="6.0" step="0.1" value="-2.0" oninput="onInitWeightChange()" />
+          </div>
+        </div>
+
+        <!-- 4-Station Data Flow Summary -->
+        <div class="flow-steps-strip">
+          <div class="flow-step">
+            <strong>1. Forward Pass</strong>
+            <span>Compute predictions <span class="ltr-math">ŷ = X_B w</span></span>
+          </div>
+          <div class="flow-step">
+            <strong>2. Loss Evaluation</strong>
+            <span>Mean squared error <span class="ltr-math">J(w)</span></span>
+          </div>
+          <div class="flow-step">
+            <strong>3. Backward Pass</strong>
+            <span>Gradient w.r.t. weights <span class="ltr-math">∇_w J</span></span>
+          </div>
+          <div class="flow-step">
+            <strong>4. Weight Update</strong>
+            <span>Step <span class="ltr-math">w ← w - α∇J</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE MATHEMATICAL TELEMETRY -->
+      <div class="telemetry-card">
+        <div class="section-heading">
+          <span>Live Mathematical Telemetry (<span class="ltr-math" id="telemetryHeaderT">t = 0</span>)</span>
+          <span class="panel-tag ltr-math" id="optimalWTag">w* = [0.00, 0.00]</span>
+        </div>
+
+        <div class="math-grid">
+          <div class="math-box highlight-amber">
+            <div class="math-box-title">
+              <span>Current Weight Coordinates</span>
+              <span class="ltr-math">w⁽ᵗ⁾</span>
+            </div>
+            <div class="math-box-val ltr-math" id="teleWeights">w⁽⁰⁾ = [-2.000, -2.000]</div>
+          </div>
+
+          <div class="math-box" id="teleCostBox">
+            <div class="math-box-title">
+              <span>Objective Cost Value (<span class="ltr-math">MSE</span>)</span>
+              <span class="ltr-math">J(w⁽ᵗ⁾)</span>
+            </div>
+            <div class="math-box-val ltr-math" id="teleCost">J = 0.0000</div>
+          </div>
+
+          <div class="math-box">
+            <div class="math-box-title">
+              <span>Gradient Vector at Current Point</span>
+              <span class="ltr-math">∇J(w⁽ᵗ⁾)</span>
+            </div>
+            <div class="math-box-val ltr-math" id="teleGrad">∇J = [0.000, 0.000]</div>
+          </div>
+
+          <div class="math-box">
+            <div class="math-box-title">
+              <span>Parameter Step Magnitude (<span class="ltr-math">Step Norm</span>)</span>
+              <span class="ltr-math">‖α∇J‖₂</span>
+            </div>
+            <div class="math-box-val ltr-math" id="teleStepNorm">0.0000</div>
+          </div>
+        </div>
+
+        <div class="update-formula-box">
+          <div class="update-formula-header">
+            <span>Gradient Descent Update Rule:</span>
+            <span class="ltr-math">w⁽ᵗ⁺¹⁾ = w⁽ᵗ⁾ - α · ∇_w J(w⁽ᵗ⁾)</span>
+          </div>
+          <div class="update-formula-line ltr-math" id="liveEquationLine">
+            w⁽¹⁾ = [-2.000, -2.000] - 0.150 × [-4.000, -6.500] = [-1.400, -1.025]
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /* ==========================================================================
+       STRICT COLOR CONSTANTS (EXACT 7 PALETTE HEX CODES ONLY)
+       ========================================================================== */
+    const PALETTE = {
+      black: '#000000',
+      navy: '#14213d',
+      amber: '#fca311',
+      gray: '#e5e5e5',
+      white: '#ffffff',
+      red: '#e63946',
+      rose: '#d96c75'
+    };
+
+    /* ==========================================================================
+       APPLICATION STATE
+       ========================================================================== */
+    const MAX_ITERS = 120;
+
+    const state = {
+      dataset: [],          // Array of { x, y }
+      modelDegree: 1,       // 1 = Linear (w0 + w1*x), 2 = Quadratic (w0 + w1*x + w2*x^2)
+      batchMode: 'batch',   // 'batch' | 'minibatch' | 'sgd'
+      alpha: 0.15,          // Learning rate
+      initW: [-2.0, -2.0, 0.0], // [w0, w1, w2]
+      history: [],          // Precomputed trajectory of length up to MAX_ITERS + 1
+      currentIter: 0,       // Active scrubber index t
+      isPlaying: false,
+      speed: 1,             // 0.5, 1, 2
+      lastFrameTime: 0,
+      accumulatedTime: 0,
+      diverged: false,
+      divergeIter: -1,
+      optimalW: [0, 0, 0],  // Analytical Normal Equation solution for reference
+      conditionNumber: 1.0,
+      contourGrid: null,    // Cached contour values for (w0, w1)
+      contourBounds: { w0Min: -4.5, w0Max: 6.5, w1Min: -4.5, w1Max: 6.5 },
+      activePreset: 'standard',
+      illConditionedMode: false
+    };
+
+    /* ==========================================================================
+       DETERMINISTIC PSEUDO-RANDOM GENERATOR (FOR REPRODUCIBLE BATCHES)
+       ========================================================================== */
+    function mulberry32(seed) {
+      return function() {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    /* ==========================================================================
+       DATASET GENERATION & ANALYTICAL NORMAL EQUATION SOLVER
+       ========================================================================== */
+    function generateDataset(illConditioned = false) {
+      const pts = [];
+      const m = 16;
+      if (illConditioned) {
+        // Uncentered shifted x values in [4.2, 5.8] create strong correlation
+        // between intercept column (1) and slope column (x), stretching contours!
+        const trueW0 = -5.5;
+        const trueW1 = 1.6;
+        for (let i = 0; i < m; i++) {
+          const x = 4.1 + (i / (m - 1)) * 1.8 + (Math.random() - 0.5) * 0.08;
+          const noise = (Math.random() - 0.5) * 0.45;
+          const y = trueW0 + trueW1 * x + noise;
+          pts.push({ x, y });
+        }
+      } else {
+        // Well-conditioned centered x in [-2.2, 2.2]
+        const trueW0 = 1.4;
+        const trueW1 = 1.8;
+        const trueW2 = state.modelDegree === 2 ? 0.45 : 0.0;
+        for (let i = 0; i < m; i++) {
+          const x = -2.2 + (i / (m - 1)) * 4.4 + (Math.random() - 0.5) * 0.14;
+          const noise = (Math.random() - 0.5) * 0.85;
+          const y = trueW0 + trueW1 * x + trueW2 * x * x + noise;
+          pts.push({ x, y });
+        }
+      }
+      state.dataset = pts;
+      document.getElementById('datasetSizeTag').textContent = `m = ${pts.length} samples`;
+      computeAnalyticalSolution();
+      buildContourGrid();
+    }
+
+    // Solve (X^T X + 1e-8 I) w* = X^T y via Gaussian Elimination for reference star
+    function computeAnalyticalSolution() {
+      const m = state.dataset.length;
+      const d = state.modelDegree === 2 ? 3 : 2;
+      const X = state.dataset.map(p => d === 3 ? [1, p.x, p.x * p.x] : [1, p.x]);
+      const y = state.dataset.map(p => p.y);
+
+      // Compute X^T X and X^T y
+      const XtX = Array.from({ length: d }, () => Array(d).fill(0));
+      const Xty = Array(d).fill(0);
+
+      for (let i = 0; i < m; i++) {
+        for (let r = 0; r < d; r++) {
+          Xty[r] += X[i][r] * y[i];
+          for (let c = 0; c < d; c++) {
+            XtX[r][c] += X[i][r] * X[i][c];
+          }
+        }
+      }
+
+      // Compute condition number of 2x2 submatrix (w0, w1) for display
+      const a = XtX[0][0], b = XtX[0][1], c = XtX[1][1];
+      const trace = a + c;
+      const det = Math.max(1e-12, a * c - b * b);
+      const disc = Math.sqrt(Math.max(0, trace * trace - 4 * det));
+      const lMax = (trace + disc) / 2;
+      const lMin = Math.max(1e-9, (trace - disc) / 2);
+      state.conditionNumber = lMax / lMin;
+      document.getElementById('condNumTag').textContent = `κ(XᵀX) = ${state.conditionNumber >= 100 ? state.conditionNumber.toFixed(0) : state.conditionNumber.toFixed(2)}`;
+
+      // Solve linear system via Gaussian elimination
+      const aug = XtX.map((row, idx) => [...row, Xty[idx]]);
+      for (let i = 0; i < d; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < d; k++) {
+          if (Math.abs(aug[k][i]) > Math.abs(aug[maxRow][i])) maxRow = k;
+        }
+        [aug[i], aug[maxRow]] = [aug[maxRow], aug[i]];
+        const pivot = Math.abs(aug[i][i]) < 1e-10 ? 1e-10 : aug[i][i];
+        for (let k = i + 1; k < d; k++) {
+          const factor = aug[k][i] / pivot;
+          for (let j = i; j <= d; j++) {
+            aug[k][j] -= factor * aug[i][j];
+          }
+        }
+      }
+      const sol = Array(d).fill(0);
+      for (let i = d - 1; i >= 0; i--) {
+        let sum = aug[i][d];
+        for (let j = i + 1; j < d; j++) sum -= aug[i][j] * sol[j];
+        sol[i] = sum / (Math.abs(aug[i][i]) < 1e-10 ? 1e-10 : aug[i][i]);
+      }
+
+      state.optimalW = [sol[0], sol[1], d === 3 ? sol[2] : 0];
+      const optStr = d === 3
+        ? `w* = [${sol[0].toFixed(2)}, ${sol[1].toFixed(2)}, ${sol[2].toFixed(2)}]`
+        : `w* = [${sol[0].toFixed(2)}, ${sol[1].toFixed(2)}]`;
+      document.getElementById('optimalWTag').textContent = optStr;
+    }
+
+    /* ==========================================================================
+       MSE COST & GRADIENT COMPUTATION
+       ========================================================================== */
+    function predict(w, x) {
+      return state.modelDegree === 2
+        ? w[0] + w[1] * x + w[2] * x * x
+        : w[0] + w[1] * x;
+    }
+
+    function computeFullMSE(w) {
+      const m = state.dataset.length;
+      let sumSq = 0;
+      for (let i = 0; i < m; i++) {
+        const err = predict(w, state.dataset[i].x) - state.dataset[i].y;
+        sumSq += err * err;
+      }
+      return sumSq / (2 * m);
+    }
+
+    function computeBatchGradient(w, batchIndices) {
+      const B = batchIndices.length;
+      let g0 = 0, g1 = 0, g2 = 0;
+      for (let k = 0; k < B; k++) {
+        const pt = state.dataset[batchIndices[k]];
+        const err = predict(w, pt.x) - pt.y;
+        g0 += err;
+        g1 += err * pt.x;
+        if (state.modelDegree === 2) {
+          g2 += err * pt.x * pt.x;
+        }
+      }
+      return [g0 / B, g1 / B, state.modelDegree === 2 ? g2 / B : 0];
+    }
+
+    /* ==========================================================================
+       PRECOMPUTE FULL GRADIENT DESCENT TRAJECTORY (t = 0 .. MAX_ITERS)
+       ========================================================================== */
+    function runSimulation() {
+      const m = state.dataset.length;
+      const rand = mulberry32(421337);
+      const history = [];
+
+      let w = [...state.initW];
+      if (state.modelDegree === 1) w[2] = 0;
+
+      state.diverged = false;
+      state.divergeIter = -1;
+
+      for (let t = 0; t <= MAX_ITERS; t++) {
+        // Determine active batch indices for step t
+        let batchIndices = [];
+        if (state.batchMode === 'batch') {
+          for (let i = 0; i < m; i++) batchIndices.push(i);
+        } else if (state.batchMode === 'minibatch') {
+          const B = Math.min(4, m);
+          const pool = Array.from({ length: m }, (_, idx) => idx);
+          for (let i = 0; i < B; i++) {
+            const pick = Math.floor(rand() * pool.length);
+            batchIndices.push(pool[pick]);
+            pool.splice(pick, 1);
+          }
+        } else {
+          // SGD (B = 1)
+          batchIndices.push(Math.floor(rand() * m));
+        }
+
+        const fullCost = computeFullMSE(w);
+        const grad = computeBatchGradient(w, batchIndices);
+
+        // Next weight vector
+        const nextW = [
+          w[0] - state.alpha * grad[0],
+          w[1] - state.alpha * grad[1],
+          state.modelDegree === 2 ? w[2] - state.alpha * grad[2] : 0
+        ];
+
+        history.push({
+          t,
+          w: [...w],
+          grad: [...grad],
+          nextW: [...nextW],
+          cost: fullCost,
+          batchIndices
+        });
+
+        // Check for numerical explosion / divergence
+        if (!Number.isFinite(fullCost) || fullCost > 1e6 || Math.abs(w[0]) > 500 || Math.abs(w[1]) > 500) {
+          state.diverged = true;
+          if (state.divergeIter === -1) state.divergeIter = t;
+          break;
+        }
+
+        w = nextW;
+      }
+
+      state.history = history;
+
+      // Update scrubber bounds
+      const maxT = history.length - 1;
+      const slider = document.getElementById('iterSlider');
+      slider.max = maxT;
+      if (state.currentIter > maxT) {
+        state.currentIter = maxT;
+      }
+      slider.value = state.currentIter;
+
+      // Toggle divergence alert banner
+      const banner = document.getElementById('divergenceBanner');
+      if (state.diverged) {
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+
+      updateUI();
+      renderAllCanvases();
+    }
+
+    /* ==========================================================================
+       CONTOUR LANDSCAPE GRID CACHING FOR J(w0, w1)
+       ========================================================================== */
+    function buildContourGrid() {
+      // Adjust contour viewport bounds dynamically around optimalW and initW
+      const opt0 = state.optimalW[0];
+      const opt1 = state.optimalW[1];
+      const span = state.illConditionedMode ? 8.5 : 5.2;
+
+      const w0Min = Math.min(-4.2, opt0 - span);
+      const w0Max = Math.max(6.2, opt0 + span);
+      const w1Min = Math.min(-4.2, opt1 - span);
+      const w1Max = Math.max(6.2, opt1 + span);
+
+      state.contourBounds = { w0Min, w0Max, w1Min, w1Max };
+
+      // Sync initial weight sliders with bounds
+      const w0Slider = document.getElementById('w0Slider');
+      const w1Slider = document.getElementById('w1Slider');
+      w0Slider.min = w0Min.toFixed(1);
+      w0Slider.max = w0Max.toFixed(1);
+      w1Slider.min = w1Min.toFixed(1);
+      w1Slider.max = w1Max.toFixed(1);
+
+      const res = 72;
+      const grid = Array.from({ length: res }, () => Array(res).fill(0));
+      let minVal = Infinity;
+      let maxVal = -Infinity;
+
+      for (let iy = 0; iy < res; iy++) {
+        const w1 = w1Min + (iy / (res - 1)) * (w1Max - w1Min);
+        for (let ix = 0; ix < res; ix++) {
+          const w0 = w0Min + (ix / (res - 1)) * (w0Max - w0Min);
+          const val = computeFullMSE([w0, w1, state.optimalW[2]]);
+          grid[iy][ix] = val;
+          if (val < minVal) minVal = val;
+          if (val > maxVal) maxVal = val;
+        }
+      }
+
+      state.contourGrid = { res, grid, minVal, maxVal };
+    }
+
+    /* ==========================================================================
+       HIGH-DPI CANVAS SETUP HELPER
+       ========================================================================== */
+    function setupHiDPICanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(10, Math.round(rect.width * dpr));
+      const height = Math.max(10, Math.round(rect.height * dpr));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    /* ==========================================================================
+       RENDER PANEL 1: DATA SPACE & REGRESSION FIT
+       ========================================================================== */
+    function renderDataCanvas() {
+      const canvas = document.getElementById('dataCanvas');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+
+      // Clear white background
+      ctx.fillStyle = PALETTE.white;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { left: 44, right: 18, top: 20, bottom: 34 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      // Determine X and Y ranges
+      const xs = state.dataset.map(p => p.x);
+      const ys = state.dataset.map(p => p.y);
+      const xMin = Math.min(...xs) - 0.35;
+      const xMax = Math.max(...xs) + 0.35;
+      const yMin = Math.min(...ys, -1.5) - 0.8;
+      const yMax = Math.max(...ys, 5.5) + 0.8;
+
+      const toPxX = x => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const toPxY = y => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      // Grid lines (#e5e5e5)
+      ctx.strokeStyle = PALETTE.gray;
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = PALETTE.black;
+
+      const xTicks = 5;
+      for (let i = 0; i <= xTicks; i++) {
+        const xv = xMin + (i / xTicks) * (xMax - xMin);
+        const px = toPxX(xv);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillText(xv.toFixed(1), px, pad.top + plotH + 16);
+      }
+
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i++) {
+        const yv = yMin + (i / yTicks) * (yMax - yMin);
+        const py = toPxY(yv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(1), pad.left - 7, py + 4);
+      }
+
+      // Axes (#000000)
+      ctx.strokeStyle = PALETTE.black;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = PALETTE.black;
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('x (Feature)', pad.left + plotW / 2, h - 4);
+
+      const step = state.history[state.currentIter];
+      if (!step) return;
+      const curW = step.w;
+      const activeSet = new Set(step.batchIndices);
+
+      // Draw residual error bars (y_hat - y) in Imperial Red (#e63946)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      for (let i = 0; i < state.dataset.length; i++) {
+        const pt = state.dataset[i];
+        const yHat = predict(curW, pt.x);
+        const px = toPxX(pt.x);
+        const pyActual = toPxY(pt.y);
+        const pyPred = toPxY(yHat);
+
+        const isBatch = activeSet.has(i);
+        ctx.strokeStyle = PALETTE.red;
+        ctx.lineWidth = isBatch ? 2.2 : 1.2;
+        ctx.setLineDash(isBatch ? [] : [4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(px, pyActual);
+        ctx.lineTo(px, pyPred);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Draw current model curve/line in Deep Navy (#14213d)
+      ctx.strokeStyle = PALETTE.navy;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const curveSteps = 80;
+      for (let s = 0; s <= curveSteps; s++) {
+        const xv = xMin + (s / curveSteps) * (xMax - xMin);
+        const yv = predict(curW, xv);
+        const px = toPxX(xv);
+        const py = toPxY(yv);
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Draw dataset points
+      for (let i = 0; i < state.dataset.length; i++) {
+        const pt = state.dataset[i];
+        const px = toPxX(pt.x);
+        const py = toPxY(pt.y);
+        const isBatch = activeSet.has(i);
+
+        if (isBatch && state.batchMode !== 'batch') {
+          // Outer Amber glow ring for active mini-batch / SGD points
+          ctx.beginPath();
+          ctx.arc(px, py, 9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(252, 163, 17, 0.28)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = PALETTE.amber;
+          ctx.fill();
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = PALETTE.black;
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = isBatch ? PALETTE.amber : PALETTE.navy;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = PALETTE.white;
+          ctx.stroke();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /* ==========================================================================
+       RENDER PANEL 2: COST FUNCTION CONTOUR LANDSCAPE J(w0, w1)
+       ========================================================================== */
+    function renderContourCanvas() {
+      const canvas = document.getElementById('contourCanvas');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+
+      ctx.fillStyle = PALETTE.white;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { left: 44, right: 18, top: 18, bottom: 34 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const { w0Min, w0Max, w1Min, w1Max } = state.contourBounds;
+      const toPxX = w0 => pad.left + ((w0 - w0Min) / (w0Max - w0Min)) * plotW;
+      const toPxY = w1 => pad.top + plotH - ((w1 - w1Min) / (w1Max - w1Min)) * plotH;
+
+      // Render smooth contour bands & isolines via Marching Squares
+      if (state.contourGrid) {
+        const { res, grid, minVal, maxVal } = state.contourGrid;
+        const cellW = plotW / (res - 1);
+        const cellH = plotH / (res - 1);
+
+        // Log-spaced contour thresholds so bowl valley near minimum is crisp
+        const numLevels = 14;
+        const levels = [];
+        const logMin = Math.log1p(minVal);
+        const logMax = Math.log1p(maxVal);
+        for (let l = 1; l <= numLevels; l++) {
+          const frac = l / (numLevels + 1);
+          levels.push(Math.expm1(logMin + frac * (logMax - logMin)));
+        }
+
+        // Subtle tinted bands using strict rgba of #d96c75 and #e5e5e5
+        for (let iy = 0; iy < res - 1; iy++) {
+          for (let ix = 0; ix < res - 1; ix++) {
+            const val = grid[iy][ix];
+            let band = 0;
+            while (band < levels.length && val > levels[band]) band++;
+            if (band % 2 === 1) {
+              ctx.fillStyle = band < 5
+                ? 'rgba(217, 108, 117, 0.08)'
+                : 'rgba(229, 229, 229, 0.35)';
+              const px = pad.left + ix * cellW;
+              const py = pad.top + plotH - (iy + 1) * cellH;
+              ctx.fillRect(px, py, cellW + 0.6, cellH + 0.6);
+            }
+          }
+        }
+
+        // Marching Squares contour isolines
+        for (let l = 0; l < levels.length; l++) {
+          const threshold = levels[l];
+          ctx.strokeStyle = l < 5 ? PALETTE.rose : PALETTE.gray;
+          ctx.lineWidth = l < 5 ? 1.25 : 1.0;
+          ctx.beginPath();
+
+          for (let iy = 0; iy < res - 1; iy++) {
+            for (let ix = 0; ix < res - 1; ix++) {
+              const v00 = grid[iy][ix];
+              const v10 = grid[iy][ix + 1];
+              const v11 = grid[iy + 1][ix + 1];
+              const v01 = grid[iy + 1][ix];
+
+              let idx = 0;
+              if (v00 > threshold) idx |= 1;
+              if (v10 > threshold) idx |= 2;
+              if (v11 > threshold) idx |= 4;
+              if (v01 > threshold) idx |= 8;
+              if (idx === 0 || idx === 15) continue;
+
+              const interp = (a, b) => {
+                const denom = b - a;
+                return Math.abs(denom) < 1e-12 ? 0.5 : (threshold - a) / denom;
+              };
+
+              const x0 = pad.left + ix * cellW;
+              const x1 = x0 + cellW;
+              const y0 = pad.top + plotH - iy * cellH;
+              const y1 = y0 - cellH;
+
+              const bottom = [x0 + interp(v00, v10) * cellW, y0];
+              const right  = [x1, y0 - interp(v10, v11) * cellH];
+              const top    = [x0 + interp(v01, v11) * cellW, y1];
+              const left   = [x0, y0 - interp(v00, v01) * cellH];
+
+              const segs = [];
+              switch (idx) {
+                case 1: case 14: segs.push([left, bottom]); break;
+                case 2: case 13: segs.push([bottom, right]); break;
+                case 3: case 12: segs.push([left, right]); break;
+                case 4: case 11: segs.push([top, right]); break;
+                case 5: segs.push([left, top], [bottom, right]); break;
+                case 6: case 9: segs.push([bottom, top]); break;
+                case 7: case 8: segs.push([left, top]); break;
+                case 10: segs.push([left, bottom], [top, right]); break;
+              }
+              for (const [pA, pB] of segs) {
+                ctx.moveTo(pA[0], pA[1]);
+                ctx.lineTo(pB[0], pB[1]);
+              }
+            }
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Draw Axes & Ticks
+      ctx.strokeStyle = PALETTE.black;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.black;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      for (let i = 0; i <= 4; i++) {
+        const v0 = w0Min + (i / 4) * (w0Max - w0Min);
+        const px = toPxX(v0);
+        ctx.textAlign = 'center';
+        ctx.fillText(v0.toFixed(1), px, pad.top + plotH + 16);
+
+        const v1 = w1Min + (i / 4) * (w1Max - w1Min);
+        const py = toPxY(v1);
+        ctx.textAlign = 'right';
+        ctx.fillText(v1.toFixed(1), pad.left - 7, py + 4);
+      }
+
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('w₀ (Intercept)', pad.left + plotW / 2, h - 4);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      // Draw Global Minimum Star w* in Deep Navy (#14213d)
+      const starX = toPxX(state.optimalW[0]);
+      const starY = toPxY(state.optimalW[1]);
+      drawStar(ctx, starX, starY, 5, 8, 3.8, PALETTE.navy, PALETTE.white);
+
+      // Draw optimization trajectory from t=0 up to currentIter in Muted Rose (#d96c75)
+      const tCur = state.currentIter;
+      if (tCur > 0 && state.history.length > 0) {
+        ctx.strokeStyle = PALETTE.rose;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let k = 0; k <= tCur; k++) {
+          const ptW = state.history[k].w;
+          const px = toPxX(ptW[0]);
+          const py = toPxY(ptW[1]);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Historical iteration dots
+        for (let k = 0; k < tCur; k++) {
+          const ptW = state.history[k].w;
+          const px = toPxX(ptW[0]);
+          const py = toPxY(ptW[1]);
+          ctx.beginPath();
+          ctx.arc(px, py, k === 0 ? 4.5 : 3.0, 0, Math.PI * 2);
+          ctx.fillStyle = k === 0 ? PALETTE.navy : PALETTE.rose;
+          ctx.fill();
+        }
+      }
+
+      // Draw current point w^(t) and update vector arrow (-alpha * grad)
+      const step = state.history[tCur];
+      if (step) {
+        const curX = toPxX(step.w[0]);
+        const curY = toPxY(step.w[1]);
+        const nxtX = toPxX(step.nextW[0]);
+        const nxtY = toPxY(step.nextW[1]);
+
+        // Directional step vector arrow (-alpha * grad) in Imperial Red (#e63946)
+        const dist = Math.hypot(nxtX - curX, nxtY - curY);
+        if (dist > 3) {
+          drawArrow(ctx, curX, curY, nxtX, nxtY, PALETTE.red, 2.5);
+        }
+
+        // Active point w^(t) in Vibrant Amber (#fca311) with #000000 border
+        ctx.beginPath();
+        ctx.arc(curX, curY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = PALETTE.amber;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.black;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawStar(ctx, cx, cy, spikes, outerR, innerR, fill, stroke) {
+      let rot = (Math.PI / 2) * 3;
+      const step = Math.PI / spikes;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerR);
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+
+    function drawArrow(ctx, fromX, fromY, toX, toY, color, width) {
+      const headLen = 9;
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+      const angle = Math.atan2(dy, dx);
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    /* ==========================================================================
+       RENDER PANEL 3: LOSS VS. ITERATION CURVE
+       ========================================================================== */
+    function renderLossCanvas() {
+      const canvas = document.getElementById('lossCanvas');
+      const { ctx, w, h } = setupHiDPICanvas(canvas);
+
+      ctx.fillStyle = PALETTE.white;
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { left: 52, right: 18, top: 20, bottom: 34 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const hist = state.history;
+      if (!hist || hist.length === 0) return;
+
+      const maxX = Math.max(10, hist.length - 1);
+      // Cap Y-axis gracefully so normal curves remain readable even if last step spikes
+      const finiteCosts = hist.map(s => s.cost).filter(c => Number.isFinite(c));
+      const yMaxRaw = Math.max(...finiteCosts, 0.5);
+      const yMax = yMaxRaw * 1.08;
+      const yMin = 0;
+
+      const toPxX = t => pad.left + (t / maxX) * plotW;
+      const toPxY = c => {
+        const clamped = Math.min(yMax, Math.max(yMin, c));
+        return pad.top + plotH - ((clamped - yMin) / (yMax - yMin)) * plotH;
+      };
+
+      // Grid lines (#e5e5e5)
+      ctx.strokeStyle = PALETTE.gray;
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = PALETTE.black;
+
+      for (let i = 0; i <= 4; i++) {
+        const tv = Math.round((i / 4) * maxX);
+        const px = toPxX(tv);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillText(tv.toString(), px, pad.top + plotH + 16);
+
+        const cv = yMin + (i / 4) * (yMax - yMin);
+        const py = toPxY(cv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.textAlign = 'right';
+        const label = cv >= 1000 ? cv.toExponential(1) : cv.toFixed(2);
+        ctx.fillText(label, pad.left - 7, py + 4);
+      }
+
+      // Axes (#000000)
+      ctx.strokeStyle = PALETTE.black;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, pad.top + plotH);
+      ctx.lineTo(pad.left + plotW, pad.top + plotH);
+      ctx.stroke();
+
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Iteration (t)', pad.left + plotW / 2, h - 4);
+
+      // Full preview trajectory in #e5e5e5
+      ctx.strokeStyle = PALETTE.gray;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let k = 0; k < hist.length; k++) {
+        const px = toPxX(k);
+        const py = toPxY(hist[k].cost);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Completed trajectory up to currentIter in Navy (#14213d) or Red (#e63946) if diverging
+      const tCur = state.currentIter;
+      const isIncreasing = tCur > 0 && hist[tCur].cost > hist[0].cost * 1.15;
+      ctx.strokeStyle = isIncreasing ? PALETTE.red : PALETTE.navy;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let k = 0; k <= tCur; k++) {
+        const px = toPxX(k);
+        const py = toPxY(hist[k].cost);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Vertical drop-line & Amber marker dot at current iteration t
+      const curStep = hist[tCur];
+      if (curStep) {
+        const cx = toPxX(tCur);
+        const cy = toPxY(curStep.cost);
+
+        ctx.strokeStyle = PALETTE.rose;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = PALETTE.amber;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = PALETTE.black;
+        ctx.stroke();
+      }
+    }
+
+    function renderAllCanvases() {
+      renderDataCanvas();
+      renderContourCanvas();
+      renderLossCanvas();
+    }
+
+    /* ==========================================================================
+       UPDATE LIVE TELEMETRY & UI LABELS
+       ========================================================================== */
+    function updateUI() {
+      const t = state.currentIter;
+      const maxT = Math.max(0, state.history.length - 1);
+      const step = state.history[t];
+      if (!step) return;
+
+      document.getElementById('iterBadge').textContent = `t = ${t} / ${maxT}`;
+      document.getElementById('iterSlider').value = t;
+      document.getElementById('telemetryHeaderT').textContent = `t = ${t}`;
+
+      const initCost = state.history[0].cost;
+      const curCost = step.cost;
+      document.getElementById('initCostTag').textContent = `J(w⁽⁰⁾) = ${formatNum(initCost)}`;
+
+      const pctChange = initCost > 1e-12 ? ((initCost - curCost) / initCost) * 100 : 0;
+      const reductionTag = document.getElementById('lossReductionTag');
+      if (pctChange >= 0) {
+        reductionTag.textContent = `Loss Drop: ${pctChange.toFixed(1)}%`;
+        reductionTag.style.borderColor = PALETTE.navy;
+        reductionTag.style.color = PALETTE.navy;
+      } else {
+        reductionTag.textContent = `Loss Spike: +${Math.abs(pctChange).toFixed(1)}%`;
+        reductionTag.style.borderColor = PALETTE.red;
+        reductionTag.style.color = PALETTE.red;
+      }
+
+      // Format vectors
+      const d = state.modelDegree === 2 ? 3 : 2;
+      const fmtVec = arr => {
+        const sliced = arr.slice(0, d).map(v => formatNum(v, 3));
+        return `[${sliced.join(', ')}]`;
+      };
+
+      document.getElementById('teleWeights').textContent = `w⁽${t}⁾ = ${fmtVec(step.w)}`;
+      document.getElementById('teleCost').textContent = `J = ${formatNum(curCost, 4)}`;
+      document.getElementById('teleGrad').textContent = `∇J = ${fmtVec(step.grad)}`;
+
+      const gradNorm = Math.hypot(...step.grad.slice(0, d));
+      const stepNorm = state.alpha * gradNorm;
+      document.getElementById('teleStepNorm').textContent = formatNum(stepNorm, 4);
+
+      // Highlight cost box in red if diverging
+      const costBox = document.getElementById('teleCostBox');
+      if (curCost > initCost * 1.2) {
+        costBox.classList.add('highlight-red');
+      } else {
+        costBox.classList.remove('highlight-red');
+      }
+
+      // Live vector update equation line
+      document.getElementById('liveEquationLine').textContent =
+        `w⁽${t + 1}⁾ = ${fmtVec(step.w)} - ${state.alpha.toFixed(3)} × ${fmtVec(step.grad)} = ${fmtVec(step.nextW)}`;
+
+      // Model equation badge
+      if (d === 2) {
+        document.getElementById('modelEqTag').textContent =
+          `ŷ = ${formatNum(step.w[0], 2)} + (${formatNum(step.w[1], 2)})x`;
+      } else {
+        document.getElementById('modelEqTag').textContent =
+          `ŷ = ${formatNum(step.w[0], 2)} + (${formatNum(step.w[1], 2)})x + (${formatNum(step.w[2], 2)})x²`;
+      }
+    }
+
+    function formatNum(val, decimals = 2) {
+      if (!Number.isFinite(val)) return '∞';
+      if (Math.abs(val) >= 10000) return val.toExponential(2);
+      return val.toFixed(decimals);
+    }
+
+    /* ==========================================================================
+       INTERACTIVE CONTROLS & EVENT HANDLERS
+       ========================================================================== */
+    function togglePlay() {
+      if (state.isPlaying) {
+        pauseSimulation();
+      } else {
+        // If already at the end, restart from 0
+        if (state.currentIter >= state.history.length - 1) {
+          state.currentIter = 0;
+        }
+        state.isPlaying = true;
+        state.lastFrameTime = performance.now();
+        const btn = document.getElementById('btnPlayPause');
+        btn.classList.add('playing');
+        document.getElementById('playIcon').textContent = '⏸';
+        document.getElementById('playText').textContent = 'Pause';
+        requestAnimationFrame(animationLoop);
+      }
+    }
+
+    function pauseSimulation() {
+      state.isPlaying = false;
+      const btn = document.getElementById('btnPlayPause');
+      btn.classList.remove('playing');
+      document.getElementById('playIcon').textContent = '▶';
+      document.getElementById('playText').textContent = 'Auto Play';
+    }
+
+    function pauseSimulation() {
+      state.isPlaying = false;
+      const btn = document.getElementById('btnPlayPause');
+      btn.classList.remove('playing');
+      document.getElementById('playIcon').textContent = '▶';
+      document.getElementById('playText').textContent = 'Auto Play';
+    }
+
+    function animationLoop(now) {
+      if (!state.isPlaying) return;
+      const dt = (now - state.lastFrameTime) / 1000;
+      state.lastFrameTime = now;
+      state.accumulatedTime += dt * state.speed;
+
+      // Base step interval: 0.16s per iteration at 1x speed
+      const stepInterval = 0.16;
+      if (state.accumulatedTime >= stepInterval) {
+        const stepsToAdvance = Math.floor(state.accumulatedTime / stepInterval);
+        state.accumulatedTime %= stepInterval;
+
+        const maxT = state.history.length - 1;
+        if (state.currentIter < maxT) {
+          state.currentIter = Math.min(maxT, state.currentIter + stepsToAdvance);
+          updateUI();
+          renderAllCanvases();
+        }
+        if (state.currentIter >= maxT) {
+          pauseSimulation();
+          return;
+        }
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    function stepForward() {
+      pauseSimulation();
+      const maxT = state.history.length - 1;
+      if (state.currentIter < maxT) {
+        state.currentIter++;
+        updateUI();
+        renderAllCanvases();
+      }
+    }
+
+    function stepBackward() {
+      pauseSimulation();
+      if (state.currentIter > 0) {
+        state.currentIter--;
+        updateUI();
+        renderAllCanvases();
+      }
+    }
+
+    function resetToZero() {
+      pauseSimulation();
+      state.currentIter = 0;
+      updateUI();
+      renderAllCanvases();
+    }
+
+    function onScrub(val) {
+      pauseSimulation();
+      state.currentIter = parseInt(val, 10) || 0;
+      updateUI();
+      renderAllCanvases();
+    }
+
+    function setSpeed(spd, btnEl) {
+      state.speed = spd;
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+
+    function onAlphaChange(val) {
+      clearActivePresetHighlight();
+      state.alpha = parseFloat(val);
+      document.getElementById('alphaVal').textContent = `α = ${state.alpha.toFixed(3)}`;
+      runSimulation();
+    }
+
+    function setBatchMode(mode) {
+      clearActivePresetHighlight();
+      state.batchMode = mode;
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`mode-${mode}`).classList.add('active');
+
+      const m = state.dataset.length;
+      const badge = document.getElementById('batchInfoBadge');
+      if (mode === 'batch') badge.textContent = `B = ${m} (Full Dataset)`;
+      else if (mode === 'minibatch') badge.textContent = 'B = 4 (Mini-Batch)';
+      else badge.textContent = 'B = 1 (Single Sample)';
+
+      runSimulation();
+    }
+
+    function setModelDegree(deg) {
+      state.modelDegree = deg;
+      document.getElementById('btnLinearModel').classList.toggle('active', deg === 1);
+      document.getElementById('btnPolyModel').classList.toggle('active', deg === 2);
+      computeAnalyticalSolution();
+      buildContourGrid();
+      runSimulation();
+    }
+
+    function onInitWeightChange() {
+      clearActivePresetHighlight();
+      const w0 = parseFloat(document.getElementById('w0Slider').value);
+      const w1 = parseFloat(document.getElementById('w1Slider').value);
+      state.initW[0] = w0;
+      state.initW[1] = w1;
+      document.getElementById('w0InitVal').textContent = w0.toFixed(2);
+      document.getElementById('w1InitVal').textContent = w1.toFixed(2);
+      state.currentIter = 0;
+      runSimulation();
+    }
+
+    function regenerateDataset() {
+      pauseSimulation();
+      generateDataset(state.illConditionedMode);
+      state.currentIter = 0;
+      runSimulation();
+    }
+
+    /* ==========================================================================
+       CLICK-TO-START ON CONTOUR MAP
+       ========================================================================== */
+    function initContourClickInteraction() {
+      const canvas = document.getElementById('contourCanvas');
+      canvas.addEventListener('click', evt => {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = evt.clientX - rect.left;
+        const clickY = evt.clientY - rect.top;
+
+        const pad = { left: 44, right: 18, top: 18, bottom: 34 };
+        const plotW = rect.width - pad.left - pad.right;
+        const plotH = rect.height - pad.top - pad.bottom;
+
+        if (clickX < pad.left || clickX > pad.left + plotW || clickY < pad.top || clickY > pad.top + plotH) {
+          return;
+        }
+
+        const { w0Min, w0Max, w1Min, w1Max } = state.contourBounds;
+        const newW0 = w0Min + ((clickX - pad.left) / plotW) * (w0Max - w0Min);
+        const newW1 = w1Min + ((pad.top + plotH - clickY) / plotH) * (w1Max - w1Min);
+
+        pauseSimulation();
+        clearActivePresetHighlight();
+        state.initW[0] = parseFloat(newW0.toFixed(2));
+        state.initW[1] = parseFloat(newW1.toFixed(2));
+
+        document.getElementById('w0Slider').value = state.initW[0];
+        document.getElementById('w1Slider').value = state.initW[1];
+        document.getElementById('w0InitVal').textContent = state.initW[0].toFixed(2);
+        document.getElementById('w1InitVal').textContent = state.initW[1].toFixed(2);
+
+        state.currentIter = 0;
+        runSimulation();
+      });
+    }
+
+    /* ==========================================================================
+       CLASSROOM PRESENTATION PRESETS
+       ========================================================================== */
+    function clearActivePresetHighlight() {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    function applyPreset(name) {
+      pauseSimulation();
+      state.activePreset = name;
+      clearActivePresetHighlight();
+      const btn = document.getElementById(`preset-${name}`);
+      if (btn) btn.classList.add('active');
+
+      // Ensure linear mode for clean 2D contour demonstration
+      state.modelDegree = 1;
+      document.getElementById('btnLinearModel').classList.add('active');
+      document.getElementById('btnPolyModel').classList.remove('active');
+
+      if (name === 'standard') {
+        state.illConditionedMode = false;
+        generateDataset(false);
+        state.alpha = 0.16;
+        state.batchMode = 'batch';
+        state.initW = [-2.5, -2.5, 0];
+      } else if (name === 'diverge') {
+        state.illConditionedMode = false;
+        generateDataset(false);
+        state.alpha = 1.05;
+        state.batchMode = 'batch';
+        state.initW = [-1.5, -1.5, 0];
+      } else if (name === 'ill') {
+        state.illConditionedMode = true;
+        generateDataset(true);
+        state.alpha = 0.065;
+        state.batchMode = 'batch';
+        state.initW = [-1.0, 3.2, 0];
+      } else if (name === 'minibatch') {
+        state.illConditionedMode = false;
+        generateDataset(false);
+        state.alpha = 0.14;
+        state.batchMode = 'minibatch';
+        state.initW = [-2.8, 3.5, 0];
+      }
+
+      // Sync UI sliders & buttons
+      document.getElementById('alphaSlider').value = state.alpha;
+      document.getElementById('alphaVal').textContent = `α = ${state.alpha.toFixed(3)}`;
+
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`mode-${state.batchMode}`).classList.add('active');
+      const m = state.dataset.length;
+      document.getElementById('batchInfoBadge').textContent =
+        state.batchMode === 'batch' ? `B = ${m} (Full Dataset)` : 'B = 4 (Mini-Batch)';
+
+      document.getElementById('w0Slider').value = state.initW[0];
+      document.getElementById('w1Slider').value = state.initW[1];
+      document.getElementById('w0InitVal').textContent = state.initW[0].toFixed(2);
+      document.getElementById('w1InitVal').textContent = state.initW[1].toFixed(2);
+
+      state.currentIter = 0;
+      runSimulation();
+    }
+
+    /* ==========================================================================
+       INITIALIZE ON LOAD & HANDLE RESPONSIVE RESIZE
+       ========================================================================== */
+    window.addEventListener('resize', () => {
+      renderAllCanvases();
+    });
+
+    window.onload = function() {
+      initContourClickInteraction();
+      applyPreset('standard');
+    };
+  </script>
+</body>
+</html>

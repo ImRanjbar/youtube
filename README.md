@@ -21,5 +21,6 @@
 | **002** | از داده خام تا ماشین لرنینگ \| EDA و پیش‌پردازش داده در پایتون | [مشاهده پوشه](./002-eda-and-data-preprocessing) |
 | **003** | همه‌چی درباره Regression در ماشین لرنینگ \| Linear - Multiple - Polynomial | [مشاهده پوشه](./003-linear-multiple-polynomial-regression) |
 | **004** | چطور در 2027 برنامه‌ نویس بشیم؟ \| کُد زدن در عصر AI | [مشاهده پوشه](./004-programming-roadmap-ai-era) |
+| **005** | گرادیان کاهشی (Gradient Descent) \| Batch, Mini-Batch و Stochastic | [مشاهده پوشه](./005-gradient-descent) |
 
 </div>
